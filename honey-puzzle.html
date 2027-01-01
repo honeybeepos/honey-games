@@ -1064,6 +1064,21 @@ button:focus-visible, [role="button"]:focus-visible {
 .header-actions { flex-shrink: 0; gap: 5px; }
 .header .pill-btn { padding: 5px 9px; }
 .header .icon-btn { width: 32px; height: 32px; }
+
+/* fixes */
+.flavor-strip { flex-wrap: wrap; justify-content: center; overflow: visible; }
+.brand-title { text-shadow: 0 1px 0 rgba(255,255,255,.7); }
+.tool-badge.reward-off, #extraPotBtn .tool-badge, #skipLevelBtn .tool-badge { display: none; }
+
+/* slim card, one-screen layout */
+.meta-strip { padding: 5px 8px !important; }
+.tier-row { padding-bottom: 4px !important; margin-bottom: 4px !important; }
+.tier-badge { padding-top: 2px !important; padding-bottom: 2px !important; }
+.flavor-strip { flex-wrap: nowrap; gap: 5px; min-height: 0; padding: 1px 0 3px; }
+.flavor-chip { min-height: 0; padding: 2px; gap: 2px; font-size: 0; box-shadow: none; }
+.flavor-dot { width: 24px; height: 24px; flex-basis: 24px; font-size: .8rem; }
+.flavor-chip.sealed { font-size: .75rem; padding-right: 2px; outline: 2px solid #5c8a3a; }
+.flavor-chip.sealed::after { content: "✓"; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -1163,7 +1178,7 @@ button:focus-visible, [role="button"]:focus-visible {
           <rect x="2" y="7" width="15" height="10" rx="2" ry="2"></rect>
           <polygon points="22 8 17 12 22 16 22 8"></polygon>
         </svg>
-        <span class="tool-title" id="extraPotLabel">+1 Pot (AD)</span>
+        <span class="tool-title" id="extraPotLabel">+1 Pot (2)</span>
       </button>
 
       <button class="tool-btn tool-btn-skip" id="skipLevelBtn">
@@ -1172,7 +1187,7 @@ button:focus-visible, [role="button"]:focus-visible {
           <polygon points="5 4 15 12 5 20 5 4"></polygon>
           <line x1="19" y1="5" x2="19" y2="19"></line>
         </svg>
-        <span class="tool-title">Skip (AD)</span>
+        <span class="tool-title">Skip</span>
       </button>
     </nav>
   </div>
@@ -1245,7 +1260,7 @@ button:focus-visible, [role="button"]:focus-visible {
       <p class="modal-desc" style="text-align:left; font-size:0.81rem;">
         • <strong>How to Play:</strong> Tap a terracotta clay pot, then tap a matching pot or empty pot. The wooden honey spoon scoops up the top honey layers and carries them right over!<br><br>
         • <strong>Wax-Seal Bees:</strong> When a pot holds 4 layers of the same honey, 2 bees fly in to apply the golden beeswax cork seal.<br><br>
-        • <strong>7 Botanical Flavors:</strong> 🌼 Mustard · 🌹 Rose · 🥭 Mango · 🫐 Berry · 🪻 Lavender · 🍏 Apple · 🍈 Lychee.<br><br>
+        • <strong>7 Botanical Flavors:</strong> 🌼 Mustard · 🌹 Rose · 🥭 Mango · 🫐 Berry · 🪻 Lavender · 🍏 Apple · 🌸 Lychee.<br><br>
         • <strong>Privacy &amp; Ads:</strong> All progress is stored locally. Levels 1–10 are ad-free. Auto-breaks appear at most every 5 levels (starting at Level 15) with a 4-minute cooldown, and never within 5 minutes of a rewarded ad. Rewarded ads unlock +3 Undos, +1 Pot (max 2), and Skip.
       </p>
 
@@ -1263,20 +1278,7 @@ button:focus-visible, [role="button"]:focus-visible {
   </div>
 
   <!-- SIMULATED ADMOB OVERLAY (Rewarded & Interstitial) -->
-  <div class="ad-backdrop" id="adDemoModal" role="dialog" aria-modal="true" aria-labelledby="adModalTitle">
-    <div class="ad-card">
-      <div class="ad-hook-pill">📺 Ad Demo Preview (AdMob Hook)</div>
-      <div class="ad-screen">
-        <div class="ad-countdown-ring" id="adCountdown">5</div>
-        <h3 class="ad-title" id="adModalTitle">Simulated Video Ad</h3>
-        <p class="ad-subtitle" id="adModalDesc">Testing AdMob placement flow. Your reward will unlock in a moment.</p>
-        <div class="ad-progress-track">
-          <div class="ad-progress-fill" id="adProgressFill"></div>
-        </div>
-      </div>
-      <button class="ad-action-btn" id="adContinueBtn" disabled>Please wait (5s)...</button>
-    </div>
-  </div>
+  
 
   <script>
     (function () {
@@ -1302,7 +1304,7 @@ button:focus-visible, [role="button"]:focus-visible {
         berry:    { id: 'berry',    name: 'Forest Berry',     short: 'Berry',    color: '#6F4E7C', top: '#936FA1', bottom: '#4F345A', symbol: '🫐', textColor: '#FFFFFF' },
         lavender: { id: 'lavender', name: 'Lavender Blossom', short: 'Lavender', color: '#5B82C4', top: '#82A4DF', bottom: '#3E609B', symbol: '🪻', textColor: '#FFFFFF' },
         apple:    { id: 'apple',    name: 'Green Apple',      short: 'Apple',    color: '#6AA84F', top: '#8DC474', bottom: '#4D8035', symbol: '🍏', textColor: '#FFFFFF' },
-        lychee:   { id: 'lychee',   name: 'Lychee Blossom',   short: 'Lychee',   color: '#E8D4B4', top: '#F7EBD5', bottom: '#C7B08C', symbol: '🍈', textColor: '#5D4B36' }
+        lychee:   { id: 'lychee',   name: 'Lychee Blossom',   short: 'Lychee',   color: '#E8D4B4', top: '#F7EBD5', bottom: '#C7B08C', symbol: '🌸', textColor: '#5D4B36' }
       };
 
       const ALL_FLAVOR_IDS = Object.keys(FLAVORS);
@@ -1680,17 +1682,9 @@ button:focus-visible, [role="button"]:focus-visible {
         const closeInfoBtn = document.getElementById('closeInfoBtn');
         const resetProgressBtn = document.getElementById('resetProgressBtn');
 
-        const adDemoModal = document.getElementById('adDemoModal');
-        const adCountdownEl = document.getElementById('adCountdown');
-        const adModalTitleEl = document.getElementById('adModalTitle');
-        const adModalDescEl = document.getElementById('adModalDesc');
-        const adProgressFillEl = document.getElementById('adProgressFill');
-        const adContinueBtn = document.getElementById('adContinueBtn');
-
         const toastEl = document.getElementById('toast');
         let toastTimer = null;
-        let adTimer = null;
-
+        
         function showToast(msg) {
           toastEl.textContent = msg;
           toastEl.classList.add('show');
@@ -1978,76 +1972,18 @@ button:focus-visible, [role="button"]:focus-visible {
         /* -------------------------------------------------------------------
            ADMOB DEMO HOOKS (Connect native Android AdMob SDK here later)
            ------------------------------------------------------------------- */
-        function openAdOverlay({ title, desc, buttonText, onFinish }) {
-          clearInterval(adTimer);
-          let remaining = 5;
-          adModalTitleEl.textContent = title;
-          adModalDescEl.textContent = desc;
-          adCountdownEl.textContent = String(remaining);
-          adProgressFillEl.style.width = '0%';
-          adContinueBtn.disabled = true;
-          adContinueBtn.textContent = `Please wait (${remaining}s)...`;
-          adDemoModal.classList.add('open');
-
-          requestAnimationFrame(() => { adProgressFillEl.style.width = '20%'; });
-
-          adTimer = setInterval(() => {
-            remaining--;
-            if (remaining > 0) {
-              adCountdownEl.textContent = String(remaining);
-              adProgressFillEl.style.width = `${((5 - remaining + 1) / 5) * 100}%`;
-              adContinueBtn.textContent = `Please wait (${remaining}s)...`;
-            } else {
-              clearInterval(adTimer);
-              adCountdownEl.textContent = '✓';
-              adProgressFillEl.style.width = '100%';
-              adContinueBtn.disabled = false;
-              adContinueBtn.textContent = buttonText;
-              adContinueBtn.onclick = () => {
-                adDemoModal.classList.remove('open');
-                adContinueBtn.onclick = null;
-                if (typeof onFinish === 'function') onFinish();
-              };
-            }
-          }, 1000);
-        }
-
         function showRewardedAd(rewardType, onComplete) {
-          const copyMap = {
-            undo: {
-              title: 'Watch Ad for +3 Undos',
-              desc: 'Simulated 5s Rewarded Ad. Native hook: showRewardedAd("undo", cb)',
-              buttonText: 'Claim +3 Undos & Continue'
-            },
-            extra_pot: {
-              title: 'Watch Ad for +1 Clay Pot',
-              desc: 'Simulated 5s Rewarded Ad. Native hook: showRewardedAd("extra_pot", cb)',
-              buttonText: 'Claim +1 Clay Pot'
-            },
-            skip_level: {
-              title: 'Watch Ad to Skip Level',
-              desc: 'Simulated 5s Rewarded Ad. Native hook: showRewardedAd("skip_level", cb)',
-              buttonText: 'Skip to Next Level'
-            }
+          const done = () => {
+            state.lastRewardedAt = Date.now();
+            saveProgress();
+            onComplete();
           };
-          const copy = copyMap[rewardType] || {
-            title: 'Simulated Rewarded Ad',
-            desc: 'AdMob Hook: showRewardedAd()',
-            buttonText: 'Claim Reward'
-          };
-          openAdOverlay({
-            title: copy.title,
-            desc: copy.desc,
-            buttonText: copy.buttonText,
-            onFinish: () => {
-              state.lastRewardedAt = Date.now();
-              saveProgress();
-              if (typeof onComplete === 'function') onComplete();
-            }
-          });
+          if (window.NativeAds) window.NativeAds.rewarded(rewardType, done);
+          else done();
         }
 
         function canShowInterstitial(completedLevel) {
+          if (!window.NativeAds) return false;
           if (completedLevel < INTERSTITIAL_START_LEVEL) return false;
           if (completedLevel % INTERSTITIAL_LEVEL_STEP !== 0) return false;
           const now = Date.now();
@@ -2057,15 +1993,10 @@ button:focus-visible, [role="button"]:focus-visible {
         }
 
         function showInterstitialAd(onClose) {
-          openAdOverlay({
-            title: 'Short Break',
-            desc: 'Levels 1–10 are ad-free. Plays every 5 levels (from Level 15) with a 4-min cooldown & 5-min grace after rewarded ads. Hook: showInterstitialAd(cb)',
-            buttonText: 'Close & Continue',
-            onFinish: () => {
-              state.lastInterstitialAt = Date.now();
-              saveProgress();
-              if (typeof onClose === 'function') onClose();
-            }
+          window.NativeAds.interstitial(() => {
+            state.lastInterstitialAt = Date.now();
+            saveProgress();
+            onClose();
           });
         }
 
@@ -2134,7 +2065,7 @@ button:focus-visible, [role="button"]:focus-visible {
             return `
               <span class="flavor-chip ${isSealed ? 'sealed' : ''}">
                 <span class="flavor-dot" style="background:${f.color};">${f.symbol}</span>
-                ${f.short}${isSealed ? ' ✓' : ''}
+                ${f.short}
               </span>
             `;
           }).join('');
@@ -2154,7 +2085,7 @@ button:focus-visible, [role="button"]:focus-visible {
             undoCountEl.classList.remove('ad');
             undoLabelEl.textContent = `Undo (${state.freeUndosLeft})`;
           } else {
-            undoCountEl.textContent = 'AD';
+            undoCountEl.textContent = '+3';
             undoCountEl.classList.add('ad');
             undoLabelEl.textContent = '+3 Undos';
           }
@@ -2502,5 +2433,17 @@ button:focus-visible, [role="button"]:focus-visible {
       }
     })();
   </script>
+<script>
+(function () {
+  var grid = document.getElementById('potsGrid');
+  function fit() {
+    grid.style.zoom = 1;
+    for (var z = 1; z > 0.5 && document.documentElement.scrollHeight > window.innerHeight + 1; z -= 0.04) grid.style.zoom = z - 0.04;
+  }
+  new MutationObserver(fit).observe(grid, { childList: true });
+  window.addEventListener('resize', fit);
+  window.addEventListener('load', fit);
+})();
+</script>
 </body>
 </html>
