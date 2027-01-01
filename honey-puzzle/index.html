@@ -1,1 +1,2506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Honey Puzzle — Spoon Delivery Edition</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & BASE THEME (Warm European Minimal Organic Palette)
+       ========================================================================= */
+    :root {
+      --bg-cream: #FAF6EE;
+      --bg-card: #EFE9DF;
+      --bg-surface: #FFFFFF;
+      --ink-primary: #3D3129;
+      --ink-secondary: #756558;
+      --ink-muted: #9E8E80;
+      --accent-terracotta: #B86240;
+      --accent-terracotta-dark: #944A2E;
+      --accent-gold: #D99B26;
+      --accent-gold-soft: #FFF5D8;
+      --border-soft: #E2D9CC;
+      --shadow-soft: 0 8px 24px rgba(61, 49, 41, 0.08);
+      --font-serif: Georgia, "Times New Roman", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
 
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-cream);
+      background-image:
+        radial-gradient(circle at 12% 14%, rgba(242, 183, 5, 0.09) 0%, transparent 45%),
+        radial-gradient(circle at 88% 82%, rgba(184, 98, 64, 0.08) 0%, transparent 45%);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* =========================================================================
+       AMBIENT DRIFTING BEE (Calming Apiary Atmosphere)
+       ========================================================================= */
+    .ambient-bee {
+      position: fixed;
+      top: 12%;
+      left: -40px;
+      width: 28px;
+      height: 28px;
+      opacity: 0.42;
+      pointer-events: none;
+      z-index: 1;
+      animation: ambientDrift 34s linear infinite;
+    }
+
+    @keyframes ambientDrift {
+      0%   { transform: translate(-20px, 0px) scaleX(1); }
+      15%  { transform: translate(22vw, 34px) scaleX(1); }
+      32%  { transform: translate(48vw, -18px) scaleX(1); }
+      48%  { transform: translate(78vw, 42px) scaleX(1); }
+      52%  { transform: translate(84vw, 38px) scaleX(-1); }
+      68%  { transform: translate(54vw, 68px) scaleX(-1); }
+      85%  { transform: translate(20vw, 14px) scaleX(-1); }
+      100% { transform: translate(-40px, 0px) scaleX(-1); }
+    }
+
+    /* Wing Flutter */
+    .bee-wing-l {
+      transform-origin: 18px 15px;
+      animation: wingFlutterL 0.09s ease-in-out infinite alternate;
+    }
+    .bee-wing-r {
+      transform-origin: 24px 15px;
+      animation: wingFlutterR 0.09s ease-in-out infinite alternate;
+    }
+    @keyframes wingFlutterL {
+      0% { transform: rotate(-18deg) scaleY(1); }
+      100% { transform: rotate(22deg) scaleY(0.75); }
+    }
+    @keyframes wingFlutterR {
+      0% { transform: rotate(18deg) scaleY(1); }
+      100% { transform: rotate(-22deg) scaleY(0.75); }
+    }
+
+    /* Flying FX Layer (Spoon Delivery, Wax-Seal Bees, Helper Bee, Splashes) */
+    #fxLayer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 60;
+      overflow: hidden;
+    }
+
+    .flying-bee-actor {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 48px;
+      height: 58px;
+      margin-left: -24px;
+      margin-top: -24px;
+      pointer-events: none;
+      will-change: transform;
+      filter: drop-shadow(0 6px 8px rgba(61, 49, 41, 0.22));
+    }
+
+    .carried-droplet {
+      position: absolute;
+      left: 50%;
+      top: 30px;
+      transform: translateX(-50%);
+      border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 0 12px rgba(242, 183, 5, 0.55), inset 0 -3px 5px rgba(0, 0, 0, 0.18);
+    }
+
+    .splash-ripple {
+      position: fixed;
+      width: 18px;
+      height: 10px;
+      margin-left: -9px;
+      margin-top: -5px;
+      border-radius: 50%;
+      border: 2.5px solid #F2B705;
+      pointer-events: none;
+      animation: rippleOut 0.48s ease-out forwards;
+    }
+
+    @keyframes rippleOut {
+      0%   { transform: scale(0.4); opacity: 0.95; }
+      100% { transform: scale(2.8); opacity: 0; }
+    }
+
+    .pollen-puff {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #FFF3B0, #F2B705);
+      pointer-events: none;
+      animation: pollenBurst 0.72s ease-out forwards;
+    }
+
+    @keyframes pollenBurst {
+      0%   { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+    }
+
+    /* =========================================================================
+       APP SHELL
+       ========================================================================= */
+    .app {
+      width: 100%;
+      max-width: 720px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 14px 18px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* =========================================================================
+       HEADER
+       ========================================================================= */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 4px 10px;
+      border-bottom: 1px solid var(--border-soft);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 1.28rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--ink-primary);
+      line-height: 1.1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-sub {
+      font-size: 0.67rem;
+      color: var(--ink-muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 6px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, transform 0.14s ease, border-color 0.15s ease;
+    }
+
+    .pill-btn:hover { background: #E8DFD1; border-color: #D2C4B0; }
+    .pill-btn:active { transform: scale(0.95); }
+    .pill-btn span.muted { color: var(--ink-secondary); font-weight: 600; font-size: 0.72rem; }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(61, 49, 41, 0.05);
+      transition: transform 0.14s ease, background 0.15s ease;
+      padding: 0;
+    }
+
+    .icon-btn:hover { background: var(--bg-card); }
+    .icon-btn:active { transform: scale(0.93); }
+
+    /* =========================================================================
+       META STRIP
+       ========================================================================= */
+    .meta-strip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin: 10px 0 4px;
+    }
+
+    .tier-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.73rem;
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    .tier-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--accent-terracotta-dark);
+      background: rgba(184, 98, 64, 0.11);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .flavor-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 5px;
+      min-height: 24px;
+    }
+
+    .flavor-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 2px 8px 2px 4px;
+      font-size: 0.7rem;
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    .flavor-chip.sealed {
+      background: #FFF9EB;
+      border-color: #E5C168;
+      color: var(--ink-primary);
+      font-weight: 700;
+    }
+
+    .flavor-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.14);
+    }
+
+    /* =========================================================================
+       GAME BOARD & TERRACOTTA CLAY POTS
+       ========================================================================= */
+    .board-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 2px 12px;
+      min-height: 300px;
+    }
+
+    .pots-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 18px 10px;
+      width: 100%;
+      max-width: 640px;
+    }
+
+    .pot-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      width: 74px;
+      cursor: pointer;
+    }
+
+    @media (min-width: 500px) {
+      .pot-slot { width: 88px; }
+      .pots-grid { gap: 22px 16px; }
+    }
+
+    .pot-visual {
+      width: 100%;
+      height: 132px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease;
+      transform-origin: center bottom;
+      z-index: 2;
+    }
+
+    @media (min-width: 500px) {
+      .pot-visual { height: 146px; }
+    }
+
+    .pot-slot:hover .pot-visual { filter: brightness(1.03); }
+
+    .pot-slot.selected .pot-visual {
+      transform: translateY(-16px) scale(1.04);
+      z-index: 15;
+    }
+
+    .pot-slot.new-pot .pot-visual {
+      animation: potAppear 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes potAppear {
+      0% { transform: scale(0.3) translateY(-18px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .pot-slot.sealed .pot-visual {
+      animation: potSealBounce 0.55s ease;
+    }
+
+    @keyframes potSealBounce {
+      0% { transform: scale(1); }
+      35% { transform: translateY(-8px) scale(1.05); }
+      65% { transform: translateY(2px) scale(0.98); }
+      100% { transform: scale(1); }
+    }
+
+    .clay-pot-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 7px 11px rgba(61, 49, 41, 0.14));
+    }
+
+    /* Cork / Beeswax Sealed Lid */
+    .pot-lid {
+      position: absolute;
+      top: 10px;
+      width: 56%;
+      height: 17px;
+      background: linear-gradient(180deg, #C79A6B 0%, #A6794B 65%, #8C6239 100%);
+      border-radius: 6px 6px 4px 4px;
+      box-shadow: 0 3px 6px rgba(61, 49, 41, 0.22), inset 0 2px 2px rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translateY(-28px) scale(0.8);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.22s ease;
+      z-index: 5;
+    }
+
+    .pot-slot.sealed .pot-lid {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    .wax-seal {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #F2C94C, #C88A1E);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(110, 66, 10, 0.45);
+    }
+
+    .shimmer-ring {
+      position: absolute;
+      top: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 70px;
+      height: 92px;
+      border-radius: 26px;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .pot-slot.sealed .shimmer-ring {
+      animation: goldenShimmer 1.2s ease-out forwards;
+    }
+
+    @keyframes goldenShimmer {
+      0% { opacity: 0; box-shadow: 0 0 0 0 rgba(242, 183, 5, 0.55); }
+      40% { opacity: 1; box-shadow: 0 0 20px 6px rgba(242, 183, 5, 0.4); }
+      100% { opacity: 0; box-shadow: 0 0 34px 12px rgba(242, 183, 5, 0); }
+    }
+
+    .pot-shadow {
+      width: 68%;
+      height: 8px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(61, 49, 41, 0.22) 0%, rgba(61, 49, 41, 0) 72%);
+      margin-top: -5px;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+
+    .pot-slot.selected .pot-shadow { transform: scale(0.75); opacity: 0.4; }
+
+    .pot-label {
+      margin-top: 4px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      text-align: center;
+      min-height: 14px;
+      white-space: nowrap;
+    }
+
+    .pot-slot.sealed .pot-label { color: var(--accent-terracotta-dark); font-weight: 700; }
+    .pot-slot.shake { animation: potShake 0.3s ease; }
+
+    @keyframes potShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+      75% { transform: translateX(-3px); }
+    }
+
+    /* =========================================================================
+       BOTTOM TOOLBAR
+       ========================================================================= */
+    .toolbar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 12px 2px 4px;
+      border-top: 1px solid var(--border-soft);
+    }
+
+    .tool-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 10px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      color: var(--ink-primary);
+      box-shadow: 0 3px 10px rgba(61, 49, 41, 0.06);
+      transition: transform 0.14s ease, background 0.15s ease;
+      position: relative;
+      min-height: 60px;
+    }
+
+    .tool-btn:hover:not(:disabled) { background: var(--bg-card); border-color: #D2C5B4; }
+    .tool-btn:active:not(:disabled) { transform: scale(0.95); }
+    .tool-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+    .tool-btn-primary {
+      background: linear-gradient(180deg, #C76E4A 0%, #A95636 100%);
+      color: #FFFDF9;
+      border-color: #9A4C2E;
+    }
+    .tool-btn-primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #D17854 0%, #B45F3E 100%);
+    }
+
+    .tool-btn-skip {
+      background: linear-gradient(180deg, #FFF7E0 0%, #F7E8BD 100%);
+      color: #5C3D00;
+      border-color: #E2C572;
+    }
+    .tool-btn-skip:hover:not(:disabled) {
+      background: linear-gradient(180deg, #FFF2CF 0%, #F0DDA6 100%);
+    }
+
+    .tool-title { font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+
+    .tool-badge {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      background: rgba(61, 49, 41, 0.09);
+      color: var(--ink-secondary);
+      border-radius: 999px;
+      padding: 1px 5px;
+      font-size: 0.58rem;
+      font-weight: 800;
+    }
+
+    .tool-badge.ad { background: var(--accent-terracotta); color: #FFFFFF; }
+    .tool-btn-primary .tool-badge { background: rgba(255, 255, 255, 0.25); color: #FFFFFF; }
+    .tool-btn-skip .tool-badge { background: #C88A1E; color: #FFFFFF; }
+
+    /* =========================================================================
+       TOAST
+       ========================================================================= */
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: var(--ink-primary);
+      color: #FFFDF9;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 90;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* =========================================================================
+       MODALS
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 36, 30, 0.52);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 120;
+    }
+    .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .modal-card {
+      background: var(--bg-cream);
+      border: 1px solid var(--border-soft);
+      border-radius: 24px;
+      padding: 22px 20px;
+      width: 100%;
+      max-width: 400px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(61, 49, 41, 0.22);
+      transform: scale(0.95);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-backdrop.open .modal-card { transform: scale(1); }
+
+    .modal-icon { font-size: 2.3rem; margin-bottom: 6px; }
+    .modal-title {
+      font-family: var(--font-serif);
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin: 0 0 6px;
+      color: var(--ink-primary);
+    }
+    .modal-desc {
+      font-size: 0.86rem;
+      color: var(--ink-secondary);
+      margin: 0 0 14px;
+      line-height: 1.48;
+    }
+
+    .modal-stats { display: flex; justify-content: center; gap: 10px; margin-bottom: 14px; }
+    .stat-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 10px 18px;
+      min-width: 92px;
+    }
+    .stat-value { font-size: 1.25rem; font-weight: 800; color: var(--ink-primary); }
+    .stat-label { font-size: 0.68rem; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .collected-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 16px; }
+
+    .modal-btn {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(180deg, #C76E4A 0%, #A95636 100%);
+      color: #FFFDF9;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(169, 86, 54, 0.25);
+    }
+    .modal-btn:active { transform: scale(0.97); }
+    .modal-btn-secondary {
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-soft);
+      box-shadow: none;
+      margin-top: 8px;
+    }
+
+    /* Level Select */
+    .progress-wrap { margin-bottom: 12px; text-align: left; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.72rem; font-weight: 600; color: var(--ink-secondary); margin-bottom: 4px; }
+    .progress-track { width: 100%; height: 8px; background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #F2B705, #C76E4A); width: 0%; transition: width 0.3s ease; }
+
+    .tier-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-bottom: 10px; }
+    .tier-tab { background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 999px; padding: 4px 9px; font-size: 0.68rem; font-weight: 600; color: var(--ink-secondary); cursor: pointer; }
+    .tier-tab.active { background: var(--accent-terracotta); border-color: var(--accent-terracotta-dark); color: #FFFDF9; }
+
+    .levels-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; overflow-y: auto; padding: 4px 2px 10px; max-height: 44vh; margin-bottom: 8px; }
+    .lvl-cell { background: var(--bg-surface); border: 1px solid var(--border-soft); border-radius: 12px; padding: 9px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; color: var(--ink-primary); cursor: pointer; min-height: 46px; }
+    .lvl-cell.completed { background: #FFF8E6; border-color: #E5C168; color: #7A5200; }
+    .lvl-cell.current { border: 2px solid var(--accent-terracotta); box-shadow: 0 0 0 2px rgba(184, 98, 64, 0.16); }
+    .lvl-cell.locked { background: #EFEBE4; color: var(--ink-muted); cursor: not-allowed; opacity: 0.65; }
+    .cell-mark { font-size: 0.64rem; line-height: 1; margin-top: 2px; }
+
+    /* Info Toggle */
+    .privacy-badge { display: inline-flex; align-items: center; gap: 5px; background: #EBF5EC; color: #2E6B35; border: 1px solid #C5E0C7; border-radius: 999px; padding: 4px 12px; font-size: 0.72rem; font-weight: 700; margin: 0 auto 10px; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; background: var(--bg-surface); border: 1px solid var(--border-soft); border-radius: 14px; padding: 10px 12px; margin-bottom: 14px; font-size: 0.82rem; font-weight: 600; color: var(--ink-primary); }
+    .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background-color: #D2C5B4; border-radius: 999px; transition: 0.2s; }
+    .slider::before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: #FFFFFF; border-radius: 50%; transition: 0.2s; }
+    .switch input:checked + .slider { background-color: var(--accent-terracotta); }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
+
+    /* Simulated AdMob Overlay */
+    .ad-backdrop { position: fixed; inset: 0; background: rgba(28, 22, 18, 0.88); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 16px; opacity: 0; pointer-events: none; transition: opacity 0.22s ease; z-index: 200; }
+    .ad-backdrop.open { opacity: 1; pointer-events: auto; }
+    .ad-card { background: #2C241E; color: #F7F3EC; border: 1px solid #4A3D33; border-radius: 24px; padding: 22px 18px; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5); }
+    .ad-hook-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(217, 155, 38, 0.18); color: #F2C94C; border: 1px solid rgba(242, 201, 76, 0.38); border-radius: 999px; padding: 4px 12px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 12px; }
+    .ad-screen { background: linear-gradient(145deg, #3D3129 0%, #241D18 100%); border: 1px dashed #6B5849; border-radius: 16px; padding: 24px 14px; margin-bottom: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .ad-countdown-ring { width: 54px; height: 54px; border-radius: 50%; background: rgba(255, 255, 255, 0.06); border: 3px solid #D99B26; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 800; color: #F2C94C; }
+    .ad-title { font-family: var(--font-serif); font-size: 1.2rem; font-weight: 700; margin: 0; color: #FFFDF9; }
+    .ad-subtitle { font-size: 0.8rem; color: #C7B8AA; line-height: 1.45; margin: 0; }
+    .ad-progress-track { width: 100%; height: 6px; background: rgba(255, 255, 255, 0.12); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .ad-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #D99B26, #C76E4A); transition: width 1s linear; }
+    .ad-action-btn { width: 100%; padding: 12px 16px; border-radius: 14px; border: none; background: linear-gradient(180deg, #C76E4A 0%, #A95636 100%); color: #FFFDF9; font-size: 0.94rem; font-weight: 700; cursor: pointer; }
+    .ad-action-btn:disabled { background: #4A3D33; color: #9E8E80; cursor: not-allowed; }
+  
+/* =========================================================================
+   FULL 3D VISUAL UPGRADE — applied across the complete game interface
+   ========================================================================= */
+:root {
+  --bg-cream: #e8d7b8;
+  --bg-card: #d8c19a;
+  --bg-surface: #fff1d2;
+  --ink-primary: #392315;
+  --ink-secondary: #755039;
+  --ink-muted: #98775a;
+  --accent-terracotta: #b95c32;
+  --accent-terracotta-dark: #793719;
+  --accent-gold: #e4a51e;
+  --border-soft: #b99568;
+  --shadow-soft: 0 12px 24px rgba(67, 39, 16, .22);
+}
+html, body {
+  background-color: #b99a6b;
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(255,245,211,.95), transparent 55%),
+    radial-gradient(ellipse at 10% 90%, rgba(123,73,32,.25), transparent 45%),
+    linear-gradient(145deg,#d8c39b,#a98659);
+}
+.app { perspective: 1200px; }
+.header {
+  border: 1px solid rgba(126,83,42,.35);
+  border-radius: 18px;
+  padding: 12px;
+  margin: 2px 0 8px;
+  background: linear-gradient(145deg,#fff4d9,#cdb184);
+  box-shadow: 0 7px 0 #98764c, 0 12px 22px rgba(65,39,17,.2), inset 0 2px 3px #fff9e9;
+}
+.brand-title { text-shadow: 0 2px 0 #fff0ce, 0 4px 5px rgba(70,39,13,.2); }
+.brand-sub, .pot-label, .tier-row, .stat-label, .progress-meta {
+  text-shadow: 0 1px 0 rgba(255,255,255,.65);
+}
+.pill-btn, .icon-btn, .tool-btn, .modal-card, .stat-box, .tier-tab, .lvl-cell {
+  border: 1px solid rgba(105,66,31,.38);
+  box-shadow: 0 5px 0 rgba(116,78,43,.55), 0 9px 15px rgba(58,35,15,.18),
+              inset 0 2px 3px rgba(255,255,255,.85);
+}
+.pill-btn, .icon-btn, .tool-btn, .tier-tab, .lvl-cell {
+  transform: translateY(0);
+  transition: transform .14s ease, box-shadow .14s ease, filter .14s ease;
+}
+.pill-btn:active, .icon-btn:active, .tool-btn:active:not(:disabled),
+.tier-tab:active, .lvl-cell:active {
+  transform: translateY(4px) scale(.98);
+  box-shadow: 0 1px 0 rgba(116,78,43,.55), 0 3px 7px rgba(58,35,15,.16),
+              inset 0 2px 4px rgba(0,0,0,.08);
+}
+.pill-btn {
+  background: linear-gradient(180deg,#fff5dc 0%,#d9bd8e 100%);
+}
+.icon-btn {
+  background: radial-gradient(circle at 30% 22%,#fffdf1,#d2b88e 75%);
+}
+.meta-strip {
+  padding: 9px 8px;
+  border-radius: 18px;
+  background: linear-gradient(145deg,rgba(255,246,220,.8),rgba(185,145,91,.42));
+  box-shadow: inset 0 2px 5px rgba(91,58,25,.14), 0 4px 9px rgba(91,58,25,.1);
+}
+.tier-badge, .flavor-chip {
+  border: 1px solid rgba(130,86,39,.32);
+  box-shadow: 0 3px 0 rgba(116,78,43,.3), inset 0 1px 2px #fff;
+  background: linear-gradient(180deg,#fff8e8,#d9c39b);
+}
+.board-wrap {
+  border-radius: 28px;
+  margin: 8px 0;
+  background:
+    radial-gradient(ellipse at 50% 20%,rgba(255,248,222,.9),transparent 65%),
+    linear-gradient(145deg,#d8bd8d,#a98555);
+  border: 1px solid rgba(112,72,34,.35);
+  box-shadow: inset 0 8px 18px rgba(76,45,17,.16), inset 0 -5px 12px rgba(255,245,215,.4),
+              0 8px 0 #8d6a42, 0 14px 22px rgba(61,39,19,.2);
+}
+.pots-grid { perspective: 900px; }
+.pot-slot { filter: drop-shadow(0 9px 6px rgba(54,31,12,.22)); }
+.pot-visual { transform-style: preserve-3d; }
+.clay-pot-svg {
+  filter: drop-shadow(0 10px 8px rgba(49,27,10,.3)) drop-shadow(0 2px 1px rgba(255,255,255,.35));
+}
+.pot-slot.selected .pot-visual {
+  transform: translateY(-16px) scale(1.06) rotateX(-5deg);
+  filter: drop-shadow(0 14px 9px rgba(64,37,12,.32)) brightness(1.08);
+}
+.pot-lid {
+  background: linear-gradient(180deg,#f1c98e 0%,#b77b42 42%,#75451f 100%);
+  border: 1px solid #71451f;
+  box-shadow: 0 5px 0 #633a1b, 0 8px 10px rgba(49,27,10,.32),
+              inset 0 3px 4px rgba(255,255,255,.5), inset 0 -3px 4px rgba(50,25,5,.25);
+}
+.wax-seal {
+  background: radial-gradient(circle at 30% 25%,#fff2a1,#e9ad22 48%,#98600c 100%);
+  box-shadow: 0 2px 0 #8b560e, 0 3px 5px rgba(0,0,0,.3), inset 0 2px 2px #fff4b4;
+}
+.pot-label {
+  padding: 3px 9px;
+  min-width: 46px;
+  border-radius: 999px;
+  background: linear-gradient(180deg,#fff6df,#cdb184);
+  border: 1px solid rgba(117,75,35,.35);
+  box-shadow: 0 3px 0 rgba(103,68,35,.45), 0 5px 7px rgba(60,35,14,.16), inset 0 1px 2px white;
+}
+.toolbar {
+  border: 1px solid rgba(126,83,42,.35);
+  border-radius: 20px;
+  margin-top: 12px;
+  padding: 13px 9px 9px;
+  background: linear-gradient(145deg,#f4e4c1,#c5a477);
+  box-shadow: 0 7px 0 #8d6b43, 0 12px 20px rgba(65,39,17,.2), inset 0 2px 3px #fff5dc;
+}
+.tool-btn {
+  background: linear-gradient(180deg,#fff8e7 0%,#d8c099 100%);
+  border-radius: 15px;
+}
+.tool-btn-primary {
+  background: linear-gradient(180deg,#ed966b 0%,#a94726 58%,#783018 100%);
+  border-color: #713019;
+  box-shadow: 0 5px 0 #713019, 0 9px 14px rgba(75,31,12,.25), inset 0 2px 3px rgba(255,255,255,.5);
+}
+.tool-btn-skip {
+  background: linear-gradient(180deg,#fff5c9 0%,#e4b84c 100%);
+  border-color: #a87818;
+  box-shadow: 0 5px 0 #986714, 0 9px 14px rgba(75,48,12,.2), inset 0 2px 3px #fff9dc;
+}
+.tool-title { text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+.tool-badge { box-shadow: 0 2px 3px rgba(0,0,0,.2), inset 0 1px 1px rgba(255,255,255,.35); }
+.modal-backdrop { background: rgba(43,27,13,.66); backdrop-filter: blur(7px); }
+.modal-card {
+  background: linear-gradient(145deg,#fff3d4,#d8bd91 75%,#c5a477);
+  border: 1px solid #a98455;
+  box-shadow: 0 10px 0 #8b6841, 0 24px 55px rgba(35,20,8,.42),
+              inset 0 2px 4px rgba(255,255,255,.9);
+}
+.modal-title { text-shadow: 0 2px 0 #fff1d0, 0 4px 6px rgba(68,39,15,.18); }
+.stat-box {
+  background: linear-gradient(145deg,#fff9e9,#d7bd91);
+}
+.modal-btn {
+  background: linear-gradient(180deg,#ef9b70 0%,#b95732 55%,#87391e 100%);
+  border: 1px solid #78351e;
+  box-shadow: 0 5px 0 #713019, 0 8px 12px rgba(75,31,12,.22), inset 0 2px 3px rgba(255,255,255,.5);
+}
+.modal-btn:active { transform: translateY(4px) scale(.98); box-shadow: 0 1px 0 #713019; }
+.modal-btn-secondary {
+  background: linear-gradient(180deg,#fff4d8,#d3b98d);
+  color: var(--ink-primary);
+  border: 1px solid #a98455;
+  box-shadow: 0 4px 0 #96734b;
+}
+.progress-track {
+  height: 12px;
+  background: linear-gradient(180deg,#a98a61,#e9d7b3);
+  box-shadow: inset 0 2px 4px rgba(54,31,12,.25), 0 1px 0 white;
+}
+.progress-fill {
+  background: linear-gradient(180deg,#ffe47c,#e7a51b 55%,#a95b20);
+  box-shadow: inset 0 2px 2px rgba(255,255,255,.55), 0 1px 3px rgba(97,54,9,.35);
+}
+.toast {
+  background: linear-gradient(180deg,#68442a,#2f1b0e);
+  border: 1px solid #a87a43;
+  box-shadow: 0 5px 0 #241207, 0 10px 20px rgba(0,0,0,.3), inset 0 1px 2px rgba(255,255,255,.25);
+}
+.lvl-cell {
+  background: linear-gradient(180deg,#fff5dc,#d1b487);
+  border-radius: 12px;
+}
+.lvl-cell.completed {
+  background: linear-gradient(180deg,#fff0a8,#d89a22);
+}
+.lvl-cell.current {
+  background: linear-gradient(180deg,#f6a77b,#b94e2b);
+  color: white;
+}
+.tier-tab {
+  background: linear-gradient(180deg,#fff4d9,#d3b88d);
+  border-radius: 999px;
+}
+.tier-tab.active {
+  background: linear-gradient(180deg,#f3a477,#a94726);
+  color: white;
+}
+button:focus-visible, [role="button"]:focus-visible {
+  outline: 3px solid #f2b705;
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+  
+/* =========================================================================
+   CLEAR TOP DASHBOARD — status on row one, honey flavours on row two
+   ========================================================================= */
+.meta-strip {
+  width: 100%;
+  margin: 10px 0 8px;
+  padding: 12px 14px 13px;
+  gap: 11px;
+  align-items: stretch;
+  border-radius: 22px;
+  border: 1px solid rgba(126,83,42,.42);
+  background: linear-gradient(145deg, rgba(255,248,226,.97), rgba(205,174,125,.96));
+  box-shadow: 0 6px 0 rgba(124,87,48,.48), 0 12px 20px rgba(61,39,19,.17),
+              inset 0 2px 4px rgba(255,255,255,.9);
+}
+.tier-row {
+  width: 100%;
+  min-height: 42px;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(6px, 1.8vw, 16px);
+  padding: 2px 4px 9px;
+  border-bottom: 1px solid rgba(126,83,42,.23);
+  font-size: clamp(.68rem, 2.1vw, .9rem);
+  color: #62432c;
+  white-space: nowrap;
+}
+.tier-badge {
+  flex: 0 1 auto;
+  padding: 7px 13px;
+  font-size: clamp(.66rem, 2vw, .84rem);
+  border-radius: 999px;
+  background: linear-gradient(180deg,#fff8e9,#e5cda3);
+  border: 1px solid #b99667;
+  box-shadow: 0 3px 0 #a17d50, inset 0 2px 2px #fff;
+}
+.tier-row strong, #completedSummary {
+  color: #4b2c19;
+  font-weight: 800;
+}
+.flavor-strip {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  min-height: 48px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 3px 3px 7px;
+  scrollbar-width: thin;
+  scrollbar-color: #b58b58 transparent;
+}
+.flavor-chip {
+  flex: 0 0 auto;
+  min-height: 43px;
+  gap: 9px;
+  padding: 6px 16px 6px 8px;
+  border-radius: 999px;
+  font-size: clamp(.83rem, 2.6vw, 1.08rem);
+  color: #5b3a24;
+  background: linear-gradient(180deg,#fff9e9 0%,#e4d0a9 100%);
+  border: 1px solid #b99a6d;
+  box-shadow: 0 4px 0 #a17d50, 0 6px 9px rgba(67,39,16,.12),
+              inset 0 2px 3px rgba(255,255,255,.95);
+}
+.flavor-dot {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  font-size: 15px;
+  box-shadow: inset 0 -2px 4px rgba(0,0,0,.18), 0 2px 3px rgba(62,39,15,.16);
+}
+.board-wrap {
+  margin-top: 4px;
+}
+@media (max-width: 430px) {
+  .meta-strip { padding: 9px 8px 10px; gap: 8px; }
+  .tier-row { gap: 5px; font-size: .66rem; padding-bottom: 7px; }
+  .tier-badge { padding: 6px 8px; font-size: .64rem; }
+  .flavor-strip { gap: 7px; min-height: 43px; }
+  .flavor-chip { min-height: 39px; padding: 5px 12px 5px 7px; font-size: .82rem; }
+  .flavor-dot { width: 27px; height: 27px; flex-basis: 27px; }
+}
+
+/* =========================================================================
+   3D INLINE SVG WOODEN HONEY SPOON DELIVERY (Cross-device identical alignment)
+   ========================================================================= */
+.spoon-delivery-actor {
+  width: 74px;
+  height: 62px;
+  margin-left: -37px;
+  margin-top: -31px;
+  filter: drop-shadow(0 8px 9px rgba(56, 33, 14, 0.34));
+}
+.delivery-spoon-svg {
+  width: 74px;
+  height: 62px;
+  display: block;
+  overflow: visible;
+  transform-origin: 50% 50%;
+}
+.spoon-honey-wobble {
+  transform-origin: 24px 33px;
+  animation: spoonHoneySvgWobble 0.32s ease-in-out infinite alternate;
+}
+@keyframes spoonHoneySvgWobble {
+  from { transform: scaleY(0.95) scaleX(1.03); }
+  to   { transform: scaleY(1.06) scaleX(0.96); }
+}
+.honey-pour-stream {
+  position: fixed;
+  width: 9px;
+  margin-left: -4.5px;
+  border-radius: 999px;
+  transform-origin: top center;
+  pointer-events: none;
+  box-shadow: inset 2px 0 2px rgba(255,255,255,0.55), 0 0 8px rgba(242,183,5,0.35);
+}
+.honey-drip-drop {
+  position: fixed;
+  width: 8px;
+  height: 11px;
+  margin-left: -4px;
+  margin-top: -5px;
+  border-radius: 50% 50% 50% 50% / 68% 68% 36% 36%;
+  pointer-events: none;
+  border: 1px solid rgba(255,255,255,0.5);
+  box-shadow: inset 1.5px 1.5px 2px rgba(255,255,255,0.6), 0 2px 6px rgba(61,49,41,0.22);
+  animation: honeyDropFall var(--fall-dur, 420ms) cubic-bezier(0.35, 0, 0.9, 0.65) forwards;
+}
+@keyframes honeyDropFall {
+  0%   { transform: translate(0, 0) scale(0.9, 1.05); opacity: 0.98; }
+  75%  { transform: translate(var(--dx, 0px), var(--dy, 48px)) scale(0.85, 1.25); opacity: 0.96; }
+  100% { transform: translate(var(--dx, 0px), calc(var(--dy, 48px) + 6px)) scale(1.25, 0.6); opacity: 0; }
+}
+  /* No zoom or blur on popups: both can make the screen jump on phones */
+.modal-backdrop, .ad-backdrop { backdrop-filter: none; }
+.modal-backdrop .modal-card { transform: none; transition: none; }
+/* One-row header: title on the left, level and sound buttons beside it */
+.header { flex-wrap: nowrap; padding: 7px 8px; gap: 6px; }
+.brand { min-width: 0; flex: 1; }
+.brand-title { font-size: clamp(.9rem, 4vw, 1.28rem); gap: 3px; white-space: nowrap; overflow: hidden; }
+.brand-sub { display: none; }
+.header-actions { flex-shrink: 0; gap: 5px; }
+.header .pill-btn { padding: 5px 9px; }
+.header .icon-btn { width: 32px; height: 32px; }
+</style>
+</head>
+<body>
+  <!-- AMBIENT DRIFTING BEE (Low-opacity, non-distracting background margin) -->
+  <div class="ambient-bee" aria-hidden="true">
+    <svg viewBox="0 0 44 36" width="28" height="24">
+      <ellipse class="bee-wing-l" cx="17" cy="11" rx="8" ry="5" fill="rgba(255,255,255,0.85)" stroke="#B8A99A" stroke-width="1"/>
+      <ellipse class="bee-wing-r" cx="25" cy="11" rx="8" ry="5" fill="rgba(255,255,255,0.85)" stroke="#B8A99A" stroke-width="1"/>
+      <ellipse cx="21" cy="20" rx="12" ry="8" fill="#F2B705" stroke="#4A3520" stroke-width="1.5"/>
+      <path d="M16 13 v14 M22 12 v16 M27 14 v12" stroke="#3D2B1F" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="31" cy="18" r="1.4" fill="#2A1C12"/>
+    </svg>
+  </div>
+
+  <!-- FX LAYER FOR FLYING SPOON, WAX-SEAL BEES, RIPPLES & POLLEN -->
+  <div id="fxLayer" aria-hidden="true"></div>
+
+  <div class="app">
+    <!-- HEADER -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-title"><span>🍯</span> Honey Puzzle</div>
+        <div class="brand-sub">Spoon Delivery Edition</div>
+      </div>
+
+      <div class="header-actions">
+        <button class="pill-btn" id="levelsBtn" aria-label="Select Level">
+          <span>LVL <span id="levelNum">1</span></span>
+          <span class="muted">/ 500 ▾</span>
+        </button>
+
+        <button class="icon-btn" id="soundBtn" aria-label="Toggle Sound" title="Toggle Sound">
+          <svg id="soundIconOn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="soundIconOff" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="infoBtn" aria-label="Info and Settings" title="Info and Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- META & FLAVOR LEGEND -->
+    <div class="meta-strip">
+      <div class="tier-row">
+        <span class="tier-badge" id="tierBadge">Easy · Onboarding</span>
+        <span>Moves: <strong id="moveNum">0</strong></span>
+        <span>·</span>
+        <span id="completedSummary">0 / 500 Sealed</span>
+      </div>
+      <div class="flavor-strip" id="flavorStrip"></div>
+    </div>
+
+    <!-- MAIN BOARD -->
+    <main class="board-wrap">
+      <div class="pots-grid" id="potsGrid" aria-live="polite">
+        <div style="text-align:center; color:#756558; font-size:0.9rem; padding:24px;">
+          Preparing the honey pots...
+        </div>
+      </div>
+    </main>
+
+    <!-- BOTTOM TOOLBAR -->
+    <nav class="toolbar" aria-label="Game controls">
+      <button class="tool-btn" id="undoBtn" disabled>
+        <span class="tool-badge" id="undoCount">5</span>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 14L4 9l5-5"></path>
+          <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+        </svg>
+        <span class="tool-title" id="undoLabel">Undo (5)</span>
+      </button>
+
+      <button class="tool-btn" id="restartBtn">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+        <span class="tool-title">Restart</span>
+      </button>
+
+      <button class="tool-btn tool-btn-primary" id="extraPotBtn">
+        <span class="tool-badge" id="extraPotBadge">AD</span>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="15" height="10" rx="2" ry="2"></rect>
+          <polygon points="22 8 17 12 22 16 22 8"></polygon>
+        </svg>
+        <span class="tool-title" id="extraPotLabel">+1 Pot (AD)</span>
+      </button>
+
+      <button class="tool-btn tool-btn-skip" id="skipLevelBtn">
+        <span class="tool-badge">AD</span>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="5 4 15 12 5 20 5 4"></polygon>
+          <line x1="19" y1="5" x2="19" y2="19"></line>
+        </svg>
+        <span class="tool-title">Skip (AD)</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- LEVEL SELECT MODAL (1-500) -->
+  <div class="modal-backdrop" id="levelsModal" role="dialog" aria-modal="true" aria-labelledby="levelsTitle">
+    <div class="modal-card">
+      <h2 class="modal-title" id="levelsTitle">Select Level</h2>
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span>Campaign Progress</span>
+          <span id="campaignProgressText">0 / 500 Completed</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="campaignProgressBar"></div>
+        </div>
+      </div>
+
+      <div class="tier-tabs" id="tierTabs">
+        <button class="tier-tab" data-range="1-10">Easy 1–10</button>
+        <button class="tier-tab" data-range="11-30">Relaxed 11–30</button>
+        <button class="tier-tab" data-range="31-60">Medium 31–60</button>
+        <button class="tier-tab" data-range="61-85">Hard 61–85</button>
+        <button class="tier-tab" data-range="86-100">Master 86–100</button>
+        <button class="tier-tab" data-range="101-150">Legend 101–150</button>
+        <button class="tier-tab" data-range="151-200">Queen 151–200</button>
+        <button class="tier-tab" data-range="201-300">Royal 201–300</button>
+        <button class="tier-tab" data-range="301-400">Diamond 301–400</button>
+        <button class="tier-tab" data-range="401-500">Emperor 401–500</button>
+      </div>
+
+      <div class="levels-grid" id="levelsGrid"></div>
+      <button class="modal-btn modal-btn-secondary" id="closeLevelsBtn">Close</button>
+    </div>
+  </div>
+
+  <!-- VICTORY MODAL -->
+  <div class="modal-backdrop" id="victoryModal" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+    <div class="modal-card">
+      <div class="modal-icon" id="victoryIcon">🍯</div>
+      <h2 class="modal-title" id="victoryTitle">Harvest Complete</h2>
+      <p class="modal-desc" id="victoryDesc">Every clay pot is sealed with beeswax and ready for the pantry.</p>
+
+      <div class="modal-stats">
+        <div class="stat-box">
+          <div class="stat-value" id="winMoves">0</div>
+          <div class="stat-label">Moves</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="winBest">0</div>
+          <div class="stat-label">Best</div>
+        </div>
+      </div>
+
+      <div class="collected-list" id="winFlavors"></div>
+
+      <button class="modal-btn" id="nextLevelBtn">Next Level</button>
+      <button class="modal-btn modal-btn-secondary" id="replayLevelBtn">Replay Level</button>
+    </div>
+  </div>
+
+  <!-- INFO / PRIVACY / DEV TOGGLE MODAL -->
+  <div class="modal-backdrop" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <div class="modal-card">
+      <div class="privacy-badge">✓ Offline-First &amp; GDPR-Ready</div>
+      <h2 class="modal-title" id="infoTitle">Settings &amp; Info</h2>
+      <p class="modal-desc" style="text-align:left; font-size:0.81rem;">
+        • <strong>How to Play:</strong> Tap a terracotta clay pot, then tap a matching pot or empty pot. The wooden honey spoon scoops up the top honey layers and carries them right over!<br><br>
+        • <strong>Wax-Seal Bees:</strong> When a pot holds 4 layers of the same honey, 2 bees fly in to apply the golden beeswax cork seal.<br><br>
+        • <strong>7 Botanical Flavors:</strong> 🌼 Mustard · 🌹 Rose · 🥭 Mango · 🫐 Berry · 🪻 Lavender · 🍏 Apple · 🍈 Lychee.<br><br>
+        • <strong>Privacy &amp; Ads:</strong> All progress is stored locally. Levels 1–10 are ad-free. Auto-breaks appear at most every 5 levels (starting at Level 15) with a 4-minute cooldown, and never within 5 minutes of a rewarded ad. Rewarded ads unlock +3 Undos, +1 Pot (max 2), and Skip.
+      </p>
+
+      <div class="toggle-row">
+        <span>Unlock All Levels (Dev / Test)</span>
+        <label class="switch" aria-label="Unlock all 500 levels for testing">
+          <input type="checkbox" id="unlockAllToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <button class="modal-btn" id="closeInfoBtn">Done</button>
+      <button class="modal-btn modal-btn-secondary" id="resetProgressBtn">Reset Saved Progress</button>
+    </div>
+  </div>
+
+  <!-- SIMULATED ADMOB OVERLAY (Rewarded & Interstitial) -->
+  <div class="ad-backdrop" id="adDemoModal" role="dialog" aria-modal="true" aria-labelledby="adModalTitle">
+    <div class="ad-card">
+      <div class="ad-hook-pill">📺 Ad Demo Preview (AdMob Hook)</div>
+      <div class="ad-screen">
+        <div class="ad-countdown-ring" id="adCountdown">5</div>
+        <h3 class="ad-title" id="adModalTitle">Simulated Video Ad</h3>
+        <p class="ad-subtitle" id="adModalDesc">Testing AdMob placement flow. Your reward will unlock in a moment.</p>
+        <div class="ad-progress-track">
+          <div class="ad-progress-fill" id="adProgressFill"></div>
+        </div>
+      </div>
+      <button class="ad-action-btn" id="adContinueBtn" disabled>Please wait (5s)...</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =======================================================================
+         1. CONSTANTS, 7 BOTANICAL HONEY FLAVORS & CLAY TINTS
+         ======================================================================= */
+      const MAX_LEVEL = 500;
+      const CAPACITY = 4;
+      const INITIAL_FREE_UNDOS = 5;
+      const MAX_EXTRA_POTS = 2;
+      const STORAGE_KEY = 'honey_puzzle_bee_delivery_v1';
+      const INTERSTITIAL_START_LEVEL = 15;
+      const INTERSTITIAL_LEVEL_STEP = 5;
+      const INTERSTITIAL_COOLDOWN_MS = 4 * 60 * 1000;
+      const REWARDED_GRACE_MS = 5 * 60 * 1000;
+
+      const FLAVORS = {
+        mustard:  { id: 'mustard',  name: 'Mustard Blossom',  short: 'Mustard',  color: '#F2B705', top: '#FFD447', bottom: '#C99200', symbol: '🌼', textColor: '#5C3D00' },
+        rose:     { id: 'rose',     name: 'Rose Petal',       short: 'Rose',     color: '#D95B7A', top: '#EE839D', bottom: '#B03D5A', symbol: '🌹', textColor: '#FFFFFF' },
+        mango:    { id: 'mango',    name: 'Mango Nectar',     short: 'Mango',    color: '#F27D16', top: '#FFA045', bottom: '#C45B00', symbol: '🥭', textColor: '#FFFFFF' },
+        berry:    { id: 'berry',    name: 'Forest Berry',     short: 'Berry',    color: '#6F4E7C', top: '#936FA1', bottom: '#4F345A', symbol: '🫐', textColor: '#FFFFFF' },
+        lavender: { id: 'lavender', name: 'Lavender Blossom', short: 'Lavender', color: '#5B82C4', top: '#82A4DF', bottom: '#3E609B', symbol: '🪻', textColor: '#FFFFFF' },
+        apple:    { id: 'apple',    name: 'Green Apple',      short: 'Apple',    color: '#6AA84F', top: '#8DC474', bottom: '#4D8035', symbol: '🍏', textColor: '#FFFFFF' },
+        lychee:   { id: 'lychee',   name: 'Lychee Blossom',   short: 'Lychee',   color: '#E8D4B4', top: '#F7EBD5', bottom: '#C7B08C', symbol: '🍈', textColor: '#5D4B36' }
+      };
+
+      const ALL_FLAVOR_IDS = Object.keys(FLAVORS);
+
+      const CLAY_TINTS = [
+        { body: '#C6724F', dark: '#9B4F32', rim: '#D98662' },
+        { body: '#C9956A', dark: '#9E6E47', rim: '#DBAB83' },
+        { body: '#B87E62', dark: '#8C5B44', rim: '#CC9478' },
+        { body: '#C4A482', dark: '#997C5D', rim: '#D6BA9A' }
+      ];
+
+      /* Inline SVG cute honey bee generator */
+      function getBeeSVGMarkup(scale = 1) {
+        const w = Math.round(44 * scale);
+        const h = Math.round(36 * scale);
+        return `
+          <svg viewBox="0 0 44 36" width="${w}" height="${h}" aria-hidden="true">
+            <ellipse class="bee-wing-l" cx="17" cy="11" rx="8.5" ry="5.2" fill="rgba(255,255,255,0.88)" stroke="#B8A99A" stroke-width="1"/>
+            <ellipse class="bee-wing-r" cx="25" cy="11" rx="8.5" ry="5.2" fill="rgba(255,255,255,0.88)" stroke="#B8A99A" stroke-width="1"/>
+            <path d="M16 26 l-2 4 M21 27 l0 4 M26 26 l2 4" stroke="#3D2B1F" stroke-width="1.4" stroke-linecap="round"/>
+            <ellipse cx="21" cy="20" rx="12" ry="8" fill="#F2B705" stroke="#4A3520" stroke-width="1.5"/>
+            <path d="M16 13 v14 M22 12 v16 M27 14 v12" stroke="#3D2B1F" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="31.5" cy="18" r="1.4" fill="#2A1C12"/>
+            <path d="M31 14 l3 -3 M29 14 l1 -4" stroke="#3D2B1F" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+        `;
+      }
+
+      /* 3D Inline SVG Wooden Honey Spoon + perfectly seated honey scoop */
+      function getSpoonDeliverySVGMarkup(flavor, moveAmount, facing) {
+        const rx = 10 + Math.min(moveAmount - 1, 3) * 1.4;
+        const ry = 6.2 + Math.min(moveAmount - 1, 3) * 0.9;
+        const uid = Math.random().toString(36).slice(2, 8);
+        return `
+          <svg class="delivery-spoon-svg" viewBox="0 0 74 62" style="transform:scaleX(${facing});" aria-hidden="true">
+            <defs>
+              <linearGradient id="woodHandle-${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#E7C18E" />
+                <stop offset="48%" stop-color="#B98249" />
+                <stop offset="100%" stop-color="#7D4F24" />
+              </linearGradient>
+              <radialGradient id="woodBowl-${uid}" cx="35%" cy="32%" r="72%">
+                <stop offset="0%" stop-color="#F1CFA0" />
+                <stop offset="55%" stop-color="#B77D43" />
+                <stop offset="100%" stop-color="#71441D" />
+              </radialGradient>
+              <radialGradient id="honeyScoop-${uid}" cx="34%" cy="28%" r="72%">
+                <stop offset="0%" stop-color="${flavor.top}" />
+                <stop offset="68%" stop-color="${flavor.color}" />
+                <stop offset="100%" stop-color="${flavor.bottom}" />
+              </radialGradient>
+            </defs>
+
+            <!-- Soft underside shadow for 3D depth -->
+            <ellipse cx="25" cy="40.5" rx="15" ry="6.5" fill="rgba(48,26,10,0.22)" />
+
+            <!-- Turned wooden handle -->
+            <path d="M35 31 L66 19 C69.2 17.8 71.5 21.8 68.5 23.8 L37 36 Z"
+              fill="url(#woodHandle-${uid})" stroke="#683F1B" stroke-width="1.2" stroke-linejoin="round" />
+            <!-- Handle specular highlight -->
+            <path d="M39 30.8 L65.5 20.5" stroke="rgba(255,244,218,0.6)" stroke-width="1.6" stroke-linecap="round" />
+
+            <!-- Spoon neck -->
+            <path d="M31 32 C34 31, 37 31, 38.5 34.5 L34.5 37 C32.5 37.5, 30.5 36.8, 29.5 35 Z"
+              fill="#9E6936" stroke="#683F1B" stroke-width="1.1" />
+
+            <!-- 3D wooden spoon bowl outer shell -->
+            <ellipse cx="24" cy="34.5" rx="15.5" ry="8.8"
+              fill="url(#woodBowl-${uid})" stroke="#683F1B" stroke-width="1.3" />
+            <!-- Inner recessed rim -->
+            <ellipse cx="24" cy="33.3" rx="12.8" ry="6.5"
+              fill="#8D5829" opacity="0.58" />
+
+            <!-- Perfectly aligned glossy honey scoop & drip -->
+            <g class="spoon-honey-wobble">
+              <ellipse cx="24" cy="32.2" rx="${rx}" ry="${ry}"
+                fill="url(#honeyScoop-${uid})" stroke="rgba(255,255,255,0.45)" stroke-width="1.1" />
+              <ellipse cx="20.5" cy="29.8" rx="${Math.max(3, rx * 0.34)}" ry="${Math.max(1.8, ry * 0.28)}"
+                fill="rgba(255,255,255,0.68)" />
+              <path d="M22 37.2 Q24 46.5 26 37.2 Z" fill="${flavor.color}" opacity="0.92" />
+              <circle cx="24" cy="46.2" r="2.7" fill="${flavor.color}" stroke="rgba(255,255,255,0.45)" stroke-width="0.7" />
+            </g>
+          </svg>
+        `;
+      }
+
+      /* =======================================================================
+         2. DETERMINISTIC 100-LEVEL GENERATOR (Guaranteed Solvable)
+         ======================================================================= */
+      function getLevelMeta(lvl) {
+        if (lvl <= 10) return { tier: 'Easy · Onboarding', colors: lvl <= 3 ? 3 : 4, emptyPots: 2, shuffleSteps: 16 + lvl * 3 };
+        if (lvl <= 30) return { tier: 'Relaxed · Classic', colors: lvl <= 20 ? 4 : 5, emptyPots: 2, shuffleSteps: 36 + (lvl - 10) * 2 };
+        if (lvl <= 60) return { tier: 'Medium · Challenge', colors: lvl <= 45 ? 5 : 6, emptyPots: 2, shuffleSteps: 62 + (lvl - 30) * 2 };
+        if (lvl <= 85) return { tier: 'Hard · Apiarist', colors: lvl <= 72 ? 6 : 7, emptyPots: 2, shuffleSteps: 92 + (lvl - 60) * 2 };
+        if (lvl > 400) return { tier: lvl === MAX_LEVEL ? 'Finale · Emperor Hive' : 'Emperor Hive', colors: 7, emptyPots: 2, shuffleSteps: 520 + (lvl - 400) };
+        if (lvl > 300) return { tier: 'Diamond Hive', colors: 7, emptyPots: 2, shuffleSteps: 420 + (lvl - 300) };
+        if (lvl > 200) return { tier: 'Royal Hive', colors: 7, emptyPots: 2, shuffleSteps: 320 + (lvl - 200) };
+        if (lvl > 150) return { tier: 'Queen Bee', colors: 7, emptyPots: 2, shuffleSteps: 220 + (lvl - 150) * 2 };
+        if (lvl > 100) return { tier: 'Legend · Golden Hive', colors: 7, emptyPots: 2, shuffleSteps: 165 + (lvl - 100) };
+        return { tier: lvl === 100 ? 'Master Apiarist · 100' : 'Master Apiarist', colors: 7, emptyPots: 2, shuffleSteps: 118 + (lvl - 85) * 3 };
+      }
+
+      function generateLevel(levelNum) {
+        const meta = getLevelMeta(levelNum);
+        let s = (levelNum * 2654435761) >>> 0;
+        const rand = () => {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+
+        const pool = ALL_FLAVOR_IDS.slice();
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(rand() * (i + 1));
+          const tmp = pool[i];
+          pool[i] = pool[j];
+          pool[j] = tmp;
+        }
+        const chosen = pool.slice(0, meta.colors);
+        const pots = chosen.map(id => [id, id, id, id]);
+        for (let e = 0; e < meta.emptyPots; e++) pots.push([]);
+
+        for (let step = 0; step < meta.shuffleSteps; step++) {
+          const nonEmpty = [];
+          for (let p = 0; p < pots.length; p++) if (pots[p].length > 0) nonEmpty.push(p);
+          const from = nonEmpty[Math.floor(rand() * nonEmpty.length)];
+          const targets = [];
+          for (let t = 0; t < pots.length; t++) if (t !== from && pots[t].length < CAPACITY) targets.push(t);
+          if (targets.length === 0) continue;
+          pots[targets[Math.floor(rand() * targets.length)]].push(pots[from].pop());
+        }
+
+        const flat = [];
+        pots.forEach(p => p.forEach(c => flat.push(c)));
+        const normalized = [];
+        for (let i = 0; i < meta.colors; i++) normalized.push(flat.slice(i * CAPACITY, (i + 1) * CAPACITY));
+        for (let e = 0; e < meta.emptyPots; e++) normalized.push([]);
+
+        for (let i = 0; i < meta.colors; i++) {
+          const p = normalized[i];
+          if (p.length === CAPACITY && p.every(c => c === p[0])) {
+            const other = (i + 1) % meta.colors;
+            const swap = p[CAPACITY - 1];
+            p[CAPACITY - 1] = normalized[other][CAPACITY - 1];
+            normalized[other][CAPACITY - 1] = swap;
+          }
+        }
+        return normalized;
+      }
+
+      /* =======================================================================
+         3. SAFE WEB AUDIO API (Buzz, Plop, Chime, Select, Victory)
+         ======================================================================= */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+        }
+
+        init() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          } catch (e) {
+            this.ctx = null;
+          }
+        }
+
+        playTone(type, freqs, dur, vol, stagger = 0) {
+          if (!this.enabled) return;
+          try {
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            freqs.forEach((f, idx) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              const t = now + idx * stagger;
+              osc.type = type;
+              osc.frequency.setValueAtTime(f, t);
+              gain.gain.setValueAtTime(0.001, t);
+              gain.gain.linearRampToValueAtTime(vol, t + 0.025);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(t);
+              osc.stop(t + dur + 0.02);
+            });
+          } catch (e) { /* Ignore audio errors */ }
+        }
+
+        playBuzz(duration = 0.42) {
+          if (!this.enabled) return;
+          try {
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const lfo = this.ctx.createOscillator();
+            const lfoGain = this.ctx.createGain();
+            const filter = this.ctx.createBiquadFilter();
+            const gain = this.ctx.createGain();
+
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(148, now);
+            lfo.type = 'sine';
+            lfo.frequency.setValueAtTime(24, now);
+            lfoGain.gain.setValueAtTime(14, now);
+            lfo.connect(lfoGain);
+            lfoGain.connect(osc.frequency);
+
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(340, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.045, now + 0.06);
+            gain.gain.linearRampToValueAtTime(0.032, now + duration - 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            osc.start(now);
+            lfo.start(now);
+            osc.stop(now + duration + 0.02);
+            lfo.stop(now + duration + 0.02);
+          } catch (e) { /* Ignore audio errors */ }
+        }
+
+        playPlop() {
+          if (!this.enabled) return;
+          try {
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.exponentialRampToValueAtTime(480, now + 0.09);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.09, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.16);
+          } catch (e) { /* Ignore audio errors */ }
+        }
+
+        playSelect() { this.playTone('sine', [380], 0.08, 0.07); }
+        playSeal() {
+          this.playBuzz(0.28);
+          this.playTone('sine', [523.25, 659.25, 783.99], 0.38, 0.08, 0.07);
+        }
+        playError() { this.playTone('sine', [165, 135], 0.14, 0.06, 0.04); }
+        playVictory(isGrand) {
+          const chord = isGrand
+            ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+            : [523.25, 659.25, 783.99, 1046.5];
+          this.playTone('sine', chord, 0.65, 0.08, 0.1);
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      /* =======================================================================
+         4. STATE & SAFE LOCALSTORAGE
+         ======================================================================= */
+      const state = {
+        level: 1,
+        highestUnlocked: 1,
+        unlockAll: false,
+        completed: {},
+        bestMoves: {},
+        pots: [],
+        history: [],
+        moves: 0,
+        freeUndosLeft: INITIAL_FREE_UNDOS,
+        selectedPot: null,
+        extraPotsAdded: 0,
+        isAnimating: false,
+        activeRange: '1-10',
+        lastNewPotIdx: -1,
+        lastInterstitialAt: 0,
+        lastRewardedAt: 0
+      };
+
+      function loadProgress() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (typeof saved.level === 'number' && saved.level >= 1 && saved.level <= MAX_LEVEL) state.level = saved.level;
+          if (typeof saved.highestUnlocked === 'number' && saved.highestUnlocked >= 1) state.highestUnlocked = Math.min(MAX_LEVEL, saved.highestUnlocked);
+          if (typeof saved.unlockAll === 'boolean') state.unlockAll = saved.unlockAll;
+          if (saved.completed && typeof saved.completed === 'object') state.completed = saved.completed;
+          if (state.completed[100] && state.highestUnlocked < 101) state.highestUnlocked = 101;
+          if (state.completed[200] && state.highestUnlocked < 201) state.highestUnlocked = 201;
+          if (state.completed[300] && state.highestUnlocked < 301) state.highestUnlocked = 301;
+          if (saved.bestMoves && typeof saved.bestMoves === 'object') state.bestMoves = saved.bestMoves;
+          if (typeof saved.soundEnabled === 'boolean') sound.enabled = saved.soundEnabled;
+          if (typeof saved.lastInterstitialAt === 'number') state.lastInterstitialAt = saved.lastInterstitialAt;
+          if (typeof saved.lastRewardedAt === 'number') state.lastRewardedAt = saved.lastRewardedAt;
+        } catch (e) { /* Ignore storage errors */ }
+      }
+
+      function saveProgress() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            level: state.level,
+            highestUnlocked: state.highestUnlocked,
+            unlockAll: state.unlockAll,
+            completed: state.completed,
+            bestMoves: state.bestMoves,
+            soundEnabled: sound.enabled,
+            lastInterstitialAt: state.lastInterstitialAt,
+            lastRewardedAt: state.lastRewardedAt
+          }));
+        } catch (e) { /* Ignore storage errors */ }
+      }
+
+      function getCompletedCount() {
+        return Object.keys(state.completed).filter(k => Boolean(state.completed[k])).length;
+      }
+
+      /* =======================================================================
+         5. INITIALIZE GAME (DOM-Ready Safe)
+         ======================================================================= */
+      function initGame() {
+        const fxLayer = document.getElementById('fxLayer');
+        const levelNumEl = document.getElementById('levelNum');
+        const levelsBtn = document.getElementById('levelsBtn');
+        const soundBtn = document.getElementById('soundBtn');
+        const soundIconOn = document.getElementById('soundIconOn');
+        const soundIconOff = document.getElementById('soundIconOff');
+        const infoBtn = document.getElementById('infoBtn');
+        const tierBadgeEl = document.getElementById('tierBadge');
+        const moveNumEl = document.getElementById('moveNum');
+        const completedSummaryEl = document.getElementById('completedSummary');
+        const flavorStripEl = document.getElementById('flavorStrip');
+        const potsGridEl = document.getElementById('potsGrid');
+
+        const undoBtn = document.getElementById('undoBtn');
+        const undoCountEl = document.getElementById('undoCount');
+        const undoLabelEl = document.getElementById('undoLabel');
+        const restartBtn = document.getElementById('restartBtn');
+        const extraPotBtn = document.getElementById('extraPotBtn');
+        const extraPotBadgeEl = document.getElementById('extraPotBadge');
+        const extraPotLabelEl = document.getElementById('extraPotLabel');
+        const skipLevelBtn = document.getElementById('skipLevelBtn');
+
+        const levelsModal = document.getElementById('levelsModal');
+        const closeLevelsBtn = document.getElementById('closeLevelsBtn');
+        const levelsGridEl = document.getElementById('levelsGrid');
+        const tierTabsEl = document.getElementById('tierTabs');
+        const campaignProgressTextEl = document.getElementById('campaignProgressText');
+        const campaignProgressBarEl = document.getElementById('campaignProgressBar');
+
+        const victoryModal = document.getElementById('victoryModal');
+        const victoryIconEl = document.getElementById('victoryIcon');
+        const victoryTitleEl = document.getElementById('victoryTitle');
+        const victoryDescEl = document.getElementById('victoryDesc');
+        const winMovesEl = document.getElementById('winMoves');
+        const winBestEl = document.getElementById('winBest');
+        const winFlavorsEl = document.getElementById('winFlavors');
+        const nextLevelBtn = document.getElementById('nextLevelBtn');
+        const replayLevelBtn = document.getElementById('replayLevelBtn');
+
+        const infoModal = document.getElementById('infoModal');
+        const unlockAllToggle = document.getElementById('unlockAllToggle');
+        const closeInfoBtn = document.getElementById('closeInfoBtn');
+        const resetProgressBtn = document.getElementById('resetProgressBtn');
+
+        const adDemoModal = document.getElementById('adDemoModal');
+        const adCountdownEl = document.getElementById('adCountdown');
+        const adModalTitleEl = document.getElementById('adModalTitle');
+        const adModalDescEl = document.getElementById('adModalDesc');
+        const adProgressFillEl = document.getElementById('adProgressFill');
+        const adContinueBtn = document.getElementById('adContinueBtn');
+
+        const toastEl = document.getElementById('toast');
+        let toastTimer = null;
+        let adTimer = null;
+
+        function showToast(msg) {
+          toastEl.textContent = msg;
+          toastEl.classList.add('show');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+        }
+
+        function updateSoundIcon() {
+          soundIconOn.style.display = sound.enabled ? 'block' : 'none';
+          soundIconOff.style.display = sound.enabled ? 'none' : 'block';
+        }
+
+        function isPotSealed(pot) {
+          return pot.length === CAPACITY && pot.every(layer => layer === pot[0]);
+        }
+
+        function getTopRun(pot) {
+          if (pot.length === 0) return { color: null, count: 0 };
+          const top = pot[pot.length - 1];
+          let count = 0;
+          for (let i = pot.length - 1; i >= 0; i--) {
+            if (pot[i] === top) count++;
+            else break;
+          }
+          return { color: top, count };
+        }
+
+        function canPour(fromIdx, toIdx) {
+          if (fromIdx === toIdx) return false;
+          const from = state.pots[fromIdx];
+          const to = state.pots[toIdx];
+          if (!from || !to || from.length === 0 || to.length === CAPACITY) return false;
+          if (isPotSealed(from)) return false;
+          const { color } = getTopRun(from);
+          if (to.length === 0) return true;
+          return to[to.length - 1] === color;
+        }
+
+        function getActiveFlavors() {
+          const set = new Set();
+          state.pots.forEach(p => p.forEach(c => set.add(c)));
+          return Array.from(set);
+        }
+
+        function checkWin() {
+          return state.pots.every(pot => pot.length === 0 || isPotSealed(pot));
+        }
+
+        /* -------------------------------------------------------------------
+           ANIMATIONS (3D SVG Spoon Delivery, Wax-Seal Bees, Helper Bee)
+           ------------------------------------------------------------------- */
+        function spawnRipple(x, y, colorHex) {
+          const el = document.createElement('div');
+          el.className = 'splash-ripple';
+          el.style.left = `${x}px`;
+          el.style.top = `${y}px`;
+          el.style.borderColor = colorHex;
+          fxLayer.appendChild(el);
+          setTimeout(() => el.remove(), 500);
+        }
+
+        function spawnPollenBurst(x, y, count = 8) {
+          for (let i = 0; i < count; i++) {
+            const p = document.createElement('div');
+            p.className = 'pollen-puff';
+            const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+            const dist = 24 + Math.random() * 28;
+            p.style.left = `${x}px`;
+            p.style.top = `${y}px`;
+            p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+            p.style.setProperty('--dy', `${Math.sin(angle) * dist - 10}px`);
+            fxLayer.appendChild(p);
+            setTimeout(() => p.remove(), 750);
+          }
+        }
+
+        function spawnHoneyDrop(x, y, distY, flavor, dur = 380, sizeScale = 1, driftX = 0) {
+          const drop = document.createElement('div');
+          drop.className = 'honey-drip-drop';
+          drop.style.left = `${x}px`;
+          drop.style.top = `${y}px`;
+          drop.style.width = `${Math.round(8 * sizeScale)}px`;
+          drop.style.height = `${Math.round(11 * sizeScale)}px`;
+          drop.style.background = `radial-gradient(circle at 35% 28%, ${flavor.top}, ${flavor.color} 68%, ${flavor.bottom})`;
+          drop.style.setProperty('--dy', `${Math.max(12, distY)}px`);
+          drop.style.setProperty('--dx', `${driftX}px`);
+          drop.style.setProperty('--fall-dur', `${dur}ms`);
+          fxLayer.appendChild(drop);
+          setTimeout(() => drop.remove(), dur + 40);
+        }
+
+        function animateSpoonDelivery(fromIdx, toIdx, flavor, moveAmount, onComplete) {
+          const fromSlot = potsGridEl.querySelector(`[data-index="${fromIdx}"]`);
+          const toSlot = potsGridEl.querySelector(`[data-index="${toIdx}"]`);
+          if (!fromSlot || !toSlot) { onComplete(); return; }
+
+          const fromRect = fromSlot.getBoundingClientRect();
+          const pot = toSlot.querySelector('.clay-pot-svg').getBoundingClientRect();
+          const scale = Math.min(pot.width / 100, pot.height / 144);
+          const mouthY = pot.top + (pot.height - 144 * scale) / 2 + 23 * scale;
+          const potX = pot.left + pot.width / 2;
+          const facing = potX >= fromRect.left + fromRect.width / 2 ? 1 : -1;
+
+          // The spoon bowl sits 13px to one side of the actor's centre
+          const startX = fromRect.left + fromRect.width / 2;
+          const startY = fromRect.top + 16;
+          const endX = potX + 13 * facing;
+          const pourY = mouthY - 48;
+          const liftEndY = mouthY - 64;
+          const ctrlX = (startX + endX) / 2;
+          const ctrlY = Math.min(startY, pourY) - 56;
+
+          const stage = document.createElement('div');
+          stage.style.cssText = 'position:absolute;inset:0;pointer-events:none;';
+
+          const stream = document.createElement('div');
+          stream.className = 'honey-pour-stream';
+          stream.style.left = `${potX}px`;
+          stream.style.top = `${pourY + 12}px`;
+          stream.style.height = `${Math.max(20, mouthY - (pourY + 12))}px`;
+          stream.style.width = `${6 + Math.min(moveAmount - 1, 3) * 1.8}px`;
+          stream.style.marginLeft = `${-(6 + Math.min(moveAmount - 1, 3) * 1.8) / 2}px`;
+          stream.style.background = `linear-gradient(180deg, ${flavor.top} 0%, ${flavor.color} 60%, ${flavor.bottom} 100%)`;
+          stream.style.opacity = '0';
+          stream.style.transform = 'scaleY(0)';
+          stage.appendChild(stream);
+
+          const spoon = document.createElement('div');
+          spoon.className = 'flying-bee-actor spoon-delivery-actor';
+          spoon.innerHTML = getSpoonDeliverySVGMarkup(flavor, moveAmount, facing);
+          spoon.style.transformOrigin = `${37 - 13 * facing}px 34px`;
+          stage.appendChild(spoon);
+          fxLayer.appendChild(stage);
+
+          const honeyScoopEl = spoon.querySelector('.spoon-honey-wobble');
+
+          const FLY = 400, TILT = 170, POUR = 460, LIFT = 240;
+          const TOTAL = FLY + TILT + POUR + LIFT;
+          const smooth = t => t * t * (3 - 2 * t);
+          const startTime = performance.now();
+          let nextFlightDropAt = 160;
+          let nextPourDropAt = 0;
+          let plopped = false;
+          let lastRippleAt = 0;
+
+          function frame(now) {
+            const ms = now - startTime;
+            let x = endX, y = pourY, angle = 0;
+
+            if (ms < FLY) {
+              const p = Math.max(0, ms / FLY);
+              const e = smooth(p);
+              x = (1 - e) * (1 - e) * startX + 2 * (1 - e) * e * ctrlX + e * e * endX;
+              y = (1 - e) * (1 - e) * startY + 2 * (1 - e) * e * ctrlY + e * e * pourY;
+              angle = -18 * facing * e;
+              if (ms >= nextFlightDropAt && ms < FLY - 40) {
+                spawnHoneyDrop(x - 12 * facing, y + 14, 28, flavor, 300, 0.72, -facing * 6);
+                nextFlightDropAt += 150;
+              }
+            } else if (ms < FLY + TILT) {
+              const e = smooth((ms - FLY) / TILT);
+              angle = (-18 - 44 * e) * facing;
+            } else if (ms < FLY + TILT + POUR) {
+              const t = ms - (FLY + TILT);
+              const p = t / POUR;
+              angle = -62 * facing;
+              y = pourY + Math.sin(p * Math.PI) * 3;
+
+              // Stream grows down into the pot then thins off at the end
+              const grow = p < 0.2 ? smooth(p / 0.2) : (p > 0.8 ? 1 - smooth((p - 0.8) / 0.2) : 1);
+              const widthScale = p < 0.7 ? (0.85 + 0.25 * Math.sin(p * Math.PI * 5)) : Math.max(0.15, 1 - (p - 0.7) / 0.3);
+              stream.style.opacity = String(grow > 0.05 ? 0.96 : 0);
+              stream.style.transform = `scaleY(${grow}) scaleX(${widthScale})`;
+
+              // Visibly empty the honey scoop on the spoon as it pours out
+              if (honeyScoopEl) {
+                honeyScoopEl.style.animation = 'none';
+                const rem = Math.max(0.12, 1 - p * 0.92);
+                honeyScoopEl.style.transform = `scale(${rem.toFixed(3)}, ${rem.toFixed(3)})`;
+                honeyScoopEl.style.opacity = String(Math.max(0, 1 - p * 0.95));
+              }
+
+              // Drip multiple glossy honey drops from the spoon into the pot
+              if (t >= nextPourDropAt) {
+                const count = p < 0.75 ? 2 : 1;
+                for (let k = 0; k < count; k++) {
+                  const drift = (Math.random() - 0.5) * 10;
+                  const sz = 0.78 + Math.random() * 0.42;
+                  spawnHoneyDrop(potX + drift * 0.5, pourY + 14, mouthY - (pourY + 12), flavor, 270 + Math.round(Math.random() * 90), sz, drift);
+                }
+                nextPourDropAt += 95;
+              }
+
+              if (!plopped && t >= 120) {
+                plopped = true;
+                sound.playPlop();
+              }
+              if (t >= 110 && t - lastRippleAt >= 150) {
+                lastRippleAt = t;
+                spawnRipple(potX, mouthY, flavor.color);
+              }
+            } else {
+              const e = smooth(Math.min(1, (ms - (FLY + TILT + POUR)) / LIFT));
+              angle = -62 * facing * (1 - e);
+              y = pourY + (liftEndY - pourY) * e;
+              stream.style.opacity = '0';
+              if (honeyScoopEl) {
+                honeyScoopEl.style.opacity = '0';
+              }
+              spoon.style.opacity = String(Math.max(0, 1 - e * 1.15));
+              if (!plopped) {
+                plopped = true;
+                sound.playPlop();
+                spawnRipple(potX, mouthY, flavor.color);
+              }
+            }
+
+            spoon.style.transform = `translate(${x}px, ${y}px) rotate(${angle}deg)`;
+
+            if (ms < TOTAL) {
+              requestAnimationFrame(frame);
+            } else {
+              stage.remove();
+              onComplete();
+            }
+          }
+          requestAnimationFrame(frame);
+        }
+
+        function animateWaxSealBees(potIdx) {
+          const slot = potsGridEl.querySelector(`[data-index="${potIdx}"]`);
+          if (!slot) return;
+          const rect = slot.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + 22;
+
+          spawnPollenBurst(cx, cy, 10);
+
+          [-1, 1].forEach((dir) => {
+            const startX = cx + dir * 92;
+            const startY = cy - 42;
+            const bee = document.createElement('div');
+            bee.className = 'flying-bee-actor';
+            bee.innerHTML = `<div style="transform:scaleX(${-dir}); display:flex; justify-content:center;">${getBeeSVGMarkup(0.85)}</div>`;
+            fxLayer.appendChild(bee);
+
+            const dur = 520;
+            const st = performance.now();
+            function frame(now) {
+              const t = Math.min(1, (now - st) / dur);
+              const u = t < 0.5 ? t * 2 : 2 - t * 2;
+              const x = startX + (cx - startX) * u;
+              const y = startY + (cy - startY) * u;
+              bee.style.transform = `translate(${x}px, ${y}px)`;
+              if (t < 1) requestAnimationFrame(frame);
+              else bee.remove();
+            }
+            requestAnimationFrame(frame);
+          });
+        }
+
+        function animateHelperBeeForPot() {
+          const startX = -30;
+          const endX = window.innerWidth + 30;
+          const yBase = window.innerHeight * 0.45;
+          const bee = document.createElement('div');
+          bee.className = 'flying-bee-actor';
+          bee.innerHTML = `${getBeeSVGMarkup(1.15)}<div style="position:absolute; left:50%; top:26px; transform:translateX(-50%); font-size:16px;">✨</div>`;
+          fxLayer.appendChild(bee);
+
+          sound.playBuzz(0.5);
+          const dur = 640;
+          const st = performance.now();
+          function frame(now) {
+            const t = Math.min(1, (now - st) / dur);
+            const x = startX + (endX - startX) * t;
+            const y = yBase - Math.sin(t * Math.PI) * 70;
+            bee.style.transform = `translate(${x}px, ${y}px)`;
+            if (t < 1) requestAnimationFrame(frame);
+            else bee.remove();
+          }
+          requestAnimationFrame(frame);
+        }
+
+        /* -------------------------------------------------------------------
+           ADMOB DEMO HOOKS (Connect native Android AdMob SDK here later)
+           ------------------------------------------------------------------- */
+        function openAdOverlay({ title, desc, buttonText, onFinish }) {
+          clearInterval(adTimer);
+          let remaining = 5;
+          adModalTitleEl.textContent = title;
+          adModalDescEl.textContent = desc;
+          adCountdownEl.textContent = String(remaining);
+          adProgressFillEl.style.width = '0%';
+          adContinueBtn.disabled = true;
+          adContinueBtn.textContent = `Please wait (${remaining}s)...`;
+          adDemoModal.classList.add('open');
+
+          requestAnimationFrame(() => { adProgressFillEl.style.width = '20%'; });
+
+          adTimer = setInterval(() => {
+            remaining--;
+            if (remaining > 0) {
+              adCountdownEl.textContent = String(remaining);
+              adProgressFillEl.style.width = `${((5 - remaining + 1) / 5) * 100}%`;
+              adContinueBtn.textContent = `Please wait (${remaining}s)...`;
+            } else {
+              clearInterval(adTimer);
+              adCountdownEl.textContent = '✓';
+              adProgressFillEl.style.width = '100%';
+              adContinueBtn.disabled = false;
+              adContinueBtn.textContent = buttonText;
+              adContinueBtn.onclick = () => {
+                adDemoModal.classList.remove('open');
+                adContinueBtn.onclick = null;
+                if (typeof onFinish === 'function') onFinish();
+              };
+            }
+          }, 1000);
+        }
+
+        function showRewardedAd(rewardType, onComplete) {
+          const copyMap = {
+            undo: {
+              title: 'Watch Ad for +3 Undos',
+              desc: 'Simulated 5s Rewarded Ad. Native hook: showRewardedAd("undo", cb)',
+              buttonText: 'Claim +3 Undos & Continue'
+            },
+            extra_pot: {
+              title: 'Watch Ad for +1 Clay Pot',
+              desc: 'Simulated 5s Rewarded Ad. Native hook: showRewardedAd("extra_pot", cb)',
+              buttonText: 'Claim +1 Clay Pot'
+            },
+            skip_level: {
+              title: 'Watch Ad to Skip Level',
+              desc: 'Simulated 5s Rewarded Ad. Native hook: showRewardedAd("skip_level", cb)',
+              buttonText: 'Skip to Next Level'
+            }
+          };
+          const copy = copyMap[rewardType] || {
+            title: 'Simulated Rewarded Ad',
+            desc: 'AdMob Hook: showRewardedAd()',
+            buttonText: 'Claim Reward'
+          };
+          openAdOverlay({
+            title: copy.title,
+            desc: copy.desc,
+            buttonText: copy.buttonText,
+            onFinish: () => {
+              state.lastRewardedAt = Date.now();
+              saveProgress();
+              if (typeof onComplete === 'function') onComplete();
+            }
+          });
+        }
+
+        function canShowInterstitial(completedLevel) {
+          if (completedLevel < INTERSTITIAL_START_LEVEL) return false;
+          if (completedLevel % INTERSTITIAL_LEVEL_STEP !== 0) return false;
+          const now = Date.now();
+          if (state.lastInterstitialAt && (now - state.lastInterstitialAt) < INTERSTITIAL_COOLDOWN_MS) return false;
+          if (state.lastRewardedAt && (now - state.lastRewardedAt) < REWARDED_GRACE_MS) return false;
+          return true;
+        }
+
+        function showInterstitialAd(onClose) {
+          openAdOverlay({
+            title: 'Short Break',
+            desc: 'Levels 1–10 are ad-free. Plays every 5 levels (from Level 15) with a 4-min cooldown & 5-min grace after rewarded ads. Hook: showInterstitialAd(cb)',
+            buttonText: 'Close & Continue',
+            onFinish: () => {
+              state.lastInterstitialAt = Date.now();
+              saveProgress();
+              if (typeof onClose === 'function') onClose();
+            }
+          });
+        }
+
+        /* -------------------------------------------------------------------
+           SVG TERRACOTTA CLAY POT RENDERER
+           ------------------------------------------------------------------- */
+        function buildPotSVG(pot, idx) {
+          const tint = CLAY_TINTS[idx % CLAY_TINTS.length];
+          const clipId = `hp-clip-${idx}-${state.level}`;
+          const gradId = `hp-clay-${idx}-${state.level}`;
+
+          const innerTop = 44;
+          const innerBottom = 132;
+          const layerH = (innerBottom - innerTop) / CAPACITY;
+
+          let layersMarkup = '';
+          for (let i = 0; i < pot.length; i++) {
+            const flavor = FLAVORS[pot[i]];
+            if (!flavor) continue;
+            const yBottom = innerBottom - i * layerH;
+            const yTop = yBottom - layerH;
+            const isTopLayer = i === pot.length - 1;
+            const cy = yTop + layerH / 2;
+
+            layersMarkup += `
+              <rect x="8" y="${yTop}" width="84" height="${layerH + 1}" fill="${flavor.color}"></rect>
+              <rect x="8" y="${yTop}" width="84" height="3.5" fill="${flavor.top}" opacity="0.72"></rect>
+              ${isTopLayer ? `<ellipse cx="50" cy="${yTop + 2}" rx="34" ry="3.2" fill="${flavor.top}" opacity="0.9"></ellipse>` : ''}
+              <text x="50" y="${cy + 5}" text-anchor="middle" font-size="12">${flavor.symbol}</text>
+            `;
+          }
+
+          return `
+            <svg class="clay-pot-svg" viewBox="0 0 100 144" aria-hidden="true">
+              <defs>
+                <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="${tint.dark}" />
+                  <stop offset="28%" stop-color="${tint.rim}" />
+                  <stop offset="68%" stop-color="${tint.body}" />
+                  <stop offset="100%" stop-color="${tint.dark}" />
+                </linearGradient>
+                <clipPath id="${clipId}">
+                  <path d="M 27 42 L 73 42 C 74 56, 86 68, 84 102 C 82 122, 71 132, 50 132 C 29 132, 18 122, 16 102 C 14 68, 26 56, 27 42 Z" />
+                </clipPath>
+              </defs>
+              <path d="M 24 22 L 76 22 C 76 28, 74 34, 75 40 C 78 52, 91 66, 89 103 C 87 126, 74 137, 50 137 C 26 137, 13 126, 11 103 C 9 66, 22 52, 25 40 C 26 34, 24 28, 24 22 Z"
+                fill="url(#${gradId})" stroke="${tint.dark}" stroke-width="1.4" />
+              <path d="M 27 42 L 73 42 C 74 56, 86 68, 84 102 C 82 122, 71 132, 50 132 C 29 132, 18 122, 16 102 C 14 68, 26 56, 27 42 Z"
+                fill="#EFE5D5" opacity="0.96" />
+              <g clip-path="url(#${clipId})">${layersMarkup}</g>
+              <rect x="20" y="18" width="60" height="9" rx="4.5" fill="url(#${gradId})" stroke="${tint.dark}" stroke-width="1.2" />
+              <ellipse cx="50" cy="19.5" rx="26" ry="2.8" fill="#6E4632" opacity="0.45" />
+              <path d="M 24 66 C 21 80, 21 96, 24 110" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="3" stroke-linecap="round" />
+            </svg>
+          `;
+        }
+
+        function renderFlavorStrip() {
+          const flavors = getActiveFlavors();
+          const sealedSet = new Set();
+          state.pots.forEach(p => { if (isPotSealed(p)) sealedSet.add(p[0]); });
+
+          const html = flavors.map(id => {
+            const f = FLAVORS[id];
+            const isSealed = sealedSet.has(id);
+            return `
+              <span class="flavor-chip ${isSealed ? 'sealed' : ''}">
+                <span class="flavor-dot" style="background:${f.color};">${f.symbol}</span>
+                ${f.short}${isSealed ? ' ✓' : ''}
+              </span>
+            `;
+          }).join('');
+          if (flavorStripEl.lastHtml !== html) flavorStripEl.innerHTML = flavorStripEl.lastHtml = html;
+        }
+
+        function renderBoard() {
+          const meta = getLevelMeta(state.level);
+          levelNumEl.textContent = String(state.level);
+          moveNumEl.textContent = String(state.moves);
+          tierBadgeEl.textContent = meta.tier;
+          completedSummaryEl.textContent = `${getCompletedCount()} / ${MAX_LEVEL} Sealed`;
+
+          const hasHistory = state.history.length > 0;
+          if (state.freeUndosLeft > 0) {
+            undoCountEl.textContent = String(state.freeUndosLeft);
+            undoCountEl.classList.remove('ad');
+            undoLabelEl.textContent = `Undo (${state.freeUndosLeft})`;
+          } else {
+            undoCountEl.textContent = 'AD';
+            undoCountEl.classList.add('ad');
+            undoLabelEl.textContent = '+3 Undos';
+          }
+          undoBtn.disabled = !hasHistory || state.isAnimating;
+
+          const potsLeft = MAX_EXTRA_POTS - state.extraPotsAdded;
+          extraPotBadgeEl.textContent = potsLeft > 0 ? 'AD' : 'MAX';
+          extraPotLabelEl.textContent = potsLeft > 0 ? `+1 Pot (${potsLeft})` : 'Max Pots';
+          extraPotBtn.disabled = potsLeft <= 0 || state.isAnimating;
+
+          skipLevelBtn.disabled = state.level >= MAX_LEVEL || state.isAnimating;
+
+          // Redraw only the pots that changed, so the others stay still
+          while (potsGridEl.children.length > state.pots.length) potsGridEl.lastElementChild.remove();
+          state.pots.forEach((pot, idx) => {
+            const sealed = isPotSealed(pot);
+            const topFlavor = pot.length > 0 ? FLAVORS[pot[pot.length - 1]] : null;
+
+            const key = `${state.level}:${pot.join()}`;
+            const old = potsGridEl.children[idx];
+            if (old && old.dataset.key === key) {
+              old.classList.toggle('selected', state.selectedPot === idx);
+              return;
+            }
+
+            const slot = document.createElement('div');
+            slot.dataset.key = key;
+            slot.className = 'pot-slot';
+            if (state.selectedPot === idx) slot.classList.add('selected');
+            if (sealed) slot.classList.add('sealed');
+            if (state.lastNewPotIdx === idx) slot.classList.add('new-pot');
+            slot.dataset.index = String(idx);
+            slot.setAttribute('role', 'button');
+            slot.setAttribute('tabindex', '0');
+
+            const labelText = sealed ? `${FLAVORS[pot[0]].short} ✓` : (topFlavor ? topFlavor.short : 'Empty');
+
+            slot.innerHTML = `
+              <div class="pot-visual">
+                <div class="shimmer-ring"></div>
+                <div class="pot-lid"><div class="wax-seal"></div></div>
+                ${buildPotSVG(pot, idx)}
+              </div>
+              <div class="pot-shadow"></div>
+              <div class="pot-label">${labelText}</div>
+            `;
+
+            slot.addEventListener('click', () => handlePotClick(idx));
+            if (old) old.replaceWith(slot);
+            else potsGridEl.appendChild(slot);
+          });
+
+          state.lastNewPotIdx = -1;
+          renderFlavorStrip();
+        }
+
+        function renderLevelsModal() {
+          const done = getCompletedCount();
+          campaignProgressTextEl.textContent = `${done} / ${MAX_LEVEL} Completed`;
+          campaignProgressBarEl.style.width = `${Math.round((done / MAX_LEVEL) * 100)}%`;
+
+          // A tier's tab appears only once the player has reached it
+          tierTabsEl.querySelectorAll('.tier-tab').forEach(tab => {
+            const first = parseInt(tab.dataset.range, 10);
+            tab.style.display = state.unlockAll || first <= state.highestUnlocked ? '' : 'none';
+            tab.classList.toggle('active', tab.dataset.range === state.activeRange);
+          });
+
+          const parts = state.activeRange.split('-');
+          const minL = parseInt(parts[0], 10);
+          const maxL = parseInt(parts[1], 10);
+          levelsGridEl.innerHTML = '';
+
+          for (let i = minL; i <= maxL; i++) {
+            const isCompleted = Boolean(state.completed[i]);
+            const isUnlocked = state.unlockAll || i <= state.highestUnlocked;
+            const isCurrent = i === state.level;
+
+            const cell = document.createElement('button');
+            cell.className = 'lvl-cell';
+            if (isCompleted) cell.classList.add('completed');
+            if (isCurrent) cell.classList.add('current');
+            if (!isUnlocked) cell.classList.add('locked');
+
+            const mark = isCompleted ? '★' : (!isUnlocked ? '🔒' : '');
+            cell.innerHTML = `<span>${i}</span>${mark ? `<span class="cell-mark">${mark}</span>` : ''}`;
+            cell.disabled = !isUnlocked;
+
+            if (isUnlocked) {
+              cell.addEventListener('click', () => {
+                sound.playSelect();
+                levelsModal.classList.remove('open');
+                startLevel(i);
+              });
+            }
+            levelsGridEl.appendChild(cell);
+          }
+        }
+
+        /* -------------------------------------------------------------------
+           INTERACTION HANDLERS
+           ------------------------------------------------------------------- */
+        function shakePot(idx) {
+          const slot = potsGridEl.querySelector(`[data-index="${idx}"]`);
+          if (!slot) return;
+          slot.classList.remove('shake');
+          void slot.offsetWidth;
+          slot.classList.add('shake');
+        }
+
+        function handlePotClick(idx) {
+          if (state.isAnimating) return;
+          const clickedPot = state.pots[idx];
+
+          if (state.selectedPot === idx) {
+            state.selectedPot = null;
+            renderBoard();
+            return;
+          }
+
+          if (state.selectedPot === null) {
+            if (clickedPot.length === 0 || isPotSealed(clickedPot)) {
+              shakePot(idx);
+              sound.playError();
+              return;
+            }
+            state.selectedPot = idx;
+            sound.playSelect();
+            renderBoard();
+            return;
+          }
+
+          const fromIdx = state.selectedPot;
+          if (!canPour(fromIdx, idx)) {
+            if (clickedPot.length > 0 && !isPotSealed(clickedPot)) {
+              state.selectedPot = idx;
+              sound.playSelect();
+              renderBoard();
+            } else {
+              shakePot(idx);
+              sound.playError();
+            }
+            return;
+          }
+
+          state.history.push(state.pots.map(p => p.slice()));
+          const fromPot = state.pots[fromIdx];
+          const toPot = state.pots[idx];
+          const { color, count } = getTopRun(fromPot);
+          const moveAmount = Math.min(count, CAPACITY - toPot.length);
+          const flavor = FLAVORS[color];
+
+          state.isAnimating = true;
+          state.selectedPot = null;
+
+          // Launch 3D SVG Wooden Honey Spoon Delivery animation
+          animateSpoonDelivery(fromIdx, idx, flavor, moveAmount, () => {
+            for (let i = 0; i < moveAmount; i++) toPot.push(fromPot.pop());
+            state.moves++;
+            state.isAnimating = false;
+
+            renderBoard();
+
+            if (isPotSealed(toPot)) {
+              sound.playSeal();
+              animateWaxSealBees(idx);
+              showToast(`${flavor.symbol} ${flavor.name} sealed by bees!`);
+            }
+
+            if (checkWin()) handleVictory();
+          });
+        }
+
+        function handleVictory() {
+          const isGrand = state.level === MAX_LEVEL;
+          state.completed[state.level] = true;
+          if (state.level < MAX_LEVEL && state.level + 1 > state.highestUnlocked) {
+            state.highestUnlocked = state.level + 1;
+          }
+          const prevBest = state.bestMoves[state.level];
+          if (!prevBest || state.moves < prevBest) state.bestMoves[state.level] = state.moves;
+          saveProgress();
+          sound.playVictory(isGrand);
+
+          victoryIconEl.textContent = isGrand ? '👑' : '🐝🍯';
+          victoryTitleEl.textContent = isGrand ? 'Master Apiarist!' : `Level ${state.level} Complete`;
+          victoryDescEl.textContent = isGrand
+            ? 'Grand Harvest achieved! You have completed all 500 honey spoon delivery levels.'
+            : 'Every clay pot is sealed with beeswax and ready for the pantry.';
+          nextLevelBtn.textContent = isGrand ? `Replay Level ${MAX_LEVEL}` : `Play Level ${state.level + 1}`;
+
+          winMovesEl.textContent = String(state.moves);
+          winBestEl.textContent = String(state.bestMoves[state.level]);
+          winFlavorsEl.innerHTML = getActiveFlavors().map(id => {
+            const f = FLAVORS[id];
+            return `<span class="flavor-chip sealed"><span class="flavor-dot" style="background:${f.color};">${f.symbol}</span>${f.short}</span>`;
+          }).join('');
+
+          setTimeout(() => victoryModal.classList.add('open'), 420);
+        }
+
+        function startLevel(levelNum) {
+          state.level = Math.max(1, Math.min(MAX_LEVEL, levelNum));
+          state.pots = generateLevel(state.level);
+          state.history = [];
+          state.moves = 0;
+          state.freeUndosLeft = INITIAL_FREE_UNDOS;
+          state.selectedPot = null;
+          state.extraPotsAdded = 0;
+          state.isAnimating = false;
+          state.lastNewPotIdx = -1;
+          saveProgress();
+          renderBoard();
+          // Close only after the new board has been painted underneath
+          requestAnimationFrame(() => requestAnimationFrame(() => victoryModal.classList.remove('open')));
+        }
+
+        /* -------------------------------------------------------------------
+           EVENT BINDINGS
+           ------------------------------------------------------------------- */
+        levelsBtn.addEventListener('click', () => {
+          // Open on the tier that holds the current level
+          state.activeRange = Array.from(tierTabsEl.querySelectorAll('.tier-tab'), t => t.dataset.range).find(range => {
+            const [min, max] = range.split('-').map(Number);
+            return state.level >= min && state.level <= max;
+          });
+          renderLevelsModal(); levelsModal.classList.add('open'); });
+        closeLevelsBtn.addEventListener('click', () => levelsModal.classList.remove('open'));
+        levelsModal.addEventListener('click', e => { if (e.target === levelsModal) levelsModal.classList.remove('open'); });
+
+        tierTabsEl.querySelectorAll('.tier-tab').forEach(tab => {
+          tab.addEventListener('click', () => {
+            tierTabsEl.querySelectorAll('.tier-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            state.activeRange = tab.dataset.range;
+            renderLevelsModal();
+          });
+        });
+
+        undoBtn.addEventListener('click', () => {
+          if (state.history.length === 0 || state.isAnimating) return;
+          if (state.freeUndosLeft <= 0) {
+            showRewardedAd('undo', () => {
+              state.freeUndosLeft += 3;
+              sound.playSeal();
+              renderBoard();
+              showToast('+3 Undos unlocked!');
+            });
+            return;
+          }
+          state.pots = state.history.pop();
+          state.moves = Math.max(0, state.moves - 1);
+          state.freeUndosLeft = Math.max(0, state.freeUndosLeft - 1);
+          state.selectedPot = null;
+          sound.playSelect();
+          renderBoard();
+        });
+
+        restartBtn.addEventListener('click', () => {
+          if (state.isAnimating) return;
+          startLevel(state.level);
+          showToast(`Level ${state.level} restarted`);
+        });
+
+        extraPotBtn.addEventListener('click', () => {
+          if (state.extraPotsAdded >= MAX_EXTRA_POTS || state.isAnimating) return;
+          showRewardedAd('extra_pot', () => {
+            animateHelperBeeForPot();
+            state.pots.push([]);
+            state.lastNewPotIdx = state.pots.length - 1;
+            state.extraPotsAdded++;
+            sound.playSeal();
+            renderBoard();
+            showToast('Helper bee delivered an extra pot!');
+          });
+        });
+
+        skipLevelBtn.addEventListener('click', () => {
+          if (state.level >= MAX_LEVEL || state.isAnimating) return;
+          showRewardedAd('skip_level', () => {
+            if (state.level + 1 > state.highestUnlocked) state.highestUnlocked = state.level + 1;
+            saveProgress();
+            sound.playSeal();
+            startLevel(state.level + 1);
+            showToast(`Skipped to Level ${state.level}`);
+          });
+        });
+
+        soundBtn.addEventListener('click', () => {
+          sound.enabled = !sound.enabled;
+          updateSoundIcon();
+          saveProgress();
+          showToast(sound.enabled ? 'Sound on' : 'Sound muted');
+        });
+
+        infoBtn.addEventListener('click', () => {
+          unlockAllToggle.checked = state.unlockAll;
+          infoModal.classList.add('open');
+        });
+        closeInfoBtn.addEventListener('click', () => infoModal.classList.remove('open'));
+        infoModal.addEventListener('click', e => { if (e.target === infoModal) infoModal.classList.remove('open'); });
+
+        unlockAllToggle.addEventListener('change', () => {
+          state.unlockAll = unlockAllToggle.checked;
+          saveProgress();
+          showToast(state.unlockAll ? 'All 500 levels unlocked' : 'Normal progression restored');
+        });
+
+        resetProgressBtn.addEventListener('click', () => {
+          state.highestUnlocked = 1;
+          state.completed = {};
+          state.bestMoves = {};
+          state.unlockAll = false;
+          unlockAllToggle.checked = false;
+          infoModal.classList.remove('open');
+          startLevel(1);
+          showToast('Progress reset to Level 1');
+        });
+
+        nextLevelBtn.addEventListener('click', () => {
+          const completedLevel = state.level;
+          if (completedLevel >= MAX_LEVEL) { startLevel(MAX_LEVEL); return; }
+          if (canShowInterstitial(completedLevel)) {
+            victoryModal.classList.remove('open');
+            showInterstitialAd(() => startLevel(completedLevel + 1));
+          } else {
+            startLevel(completedLevel + 1);
+          }
+        });
+
+        replayLevelBtn.addEventListener('click', () => startLevel(state.level));
+
+        /* -------------------------------------------------------------------
+           BOOT
+           ------------------------------------------------------------------- */
+        loadProgress();
+        updateSoundIcon();
+        startLevel(state.level);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initGame);
+      } else {
+        initGame();
+      }
+    })();
+  </script>
+</body>
+</html>
